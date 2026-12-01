@@ -5,7 +5,7 @@ license: MIT
 compatibility: Godot 4.7+ (Web: GDScript only). Python 3.9+ for scripts/serve_web.py.
 metadata:
   author: godot-agent-skills
-  version: "1.1.0"
+  version: "1.1.1"
 ---
 
 # Mobile and Web (4.7)

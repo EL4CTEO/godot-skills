@@ -1,6 +1,6 @@
 {
   "name": "godot-agent-skills",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Build and verify Godot 4.7 projects with GDScript or C#.",
   "author": {
     "name": "EL4CTEO"

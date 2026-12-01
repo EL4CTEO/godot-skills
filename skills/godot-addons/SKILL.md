@@ -5,7 +5,7 @@ license: MIT
 compatibility: Godot 4.7+ (GDScript and C#). Python 3.9+ for scripts/addon_inspect.py.
 metadata:
   author: godot-agent-skills
-  version: "1.1.0"
+  version: "1.1.1"
 ---
 
 # Addons and Plugins (4.7)
