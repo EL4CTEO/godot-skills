@@ -1,0 +1,15 @@
+{
+  "name": "@el4cteo/godot-skills",
+  "version": "1.1.1",
+  "description": "Godot 4.7 Agent Skills for AI coding agents (Claude Code, Codex, OpenCode, Gemini CLI, Copilot, Cursor): GDScript and C#/.NET, exact API lookup, safe scene editing, compile checks.",
+  "bin": { "godot-skills": "cli/godot-skills.js" },
+  "files": ["cli", "skills", "shared", "install", "assets/banner.png", "README.md", "CHANGELOG.md", "LICENSE", "AGENTS.md"],
+  "author": "EL4CTEO",
+  "license": "MIT",
+  "homepage": "https://github.com/EL4CTEO/godot-skills",
+  "repository": { "type": "git", "url": "git+https://github.com/EL4CTEO/godot-skills.git" },
+  "bugs": { "url": "https://github.com/EL4CTEO/godot-skills/issues" },
+  "keywords": ["godot", "godot4", "gdscript", "csharp", "dotnet", "gamedev", "agent-skills", "claude-code", "codex", "ai-agents"],
+  "engines": { "node": ">=16" },
+  "publishConfig": { "access": "public" }
+}

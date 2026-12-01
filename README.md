@@ -1,6 +1,7 @@
 <p align="center"><img src="assets/banner.png" alt="Godot Skills" width="640"></p>
 
 <p align="center">
+  <a href="https://www.npmjs.com/package/@el4cteo/godot-skills"><img alt="npm" src="https://img.shields.io/npm/v/@el4cteo/godot-skills?logo=npm"></a>
   <a href="https://github.com/EL4CTEO/godot-skills/releases"><img alt="Release" src="https://img.shields.io/github/v/release/EL4CTEO/godot-skills"></a>
   <a href="https://github.com/EL4CTEO/godot-skills/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/EL4CTEO/godot-skills/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Godot 4.7.2" src="https://img.shields.io/badge/Godot-4.7.2-478cbf?logo=godotengine&logoColor=white">
@@ -29,6 +30,11 @@ Agents look up exact APIs from **your installed engine**, edit scenes safely thr
 ```bash
 codex plugin marketplace add EL4CTEO/godot-skills
 codex plugin add godot-agent-skills@godot-agent-skills
+```
+
+**npm** (any agent):
+```bash
+npx @el4cteo/godot-skills
 ```
 
 **Any agent** (clone, then run the installer):
