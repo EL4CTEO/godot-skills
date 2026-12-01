@@ -24,6 +24,13 @@ Agents look up exact APIs from **your installed engine**, edit scenes safely thr
 /plugin install godot-agent-skills@godot-agent-skills
 ```
 
+**Codex**
+
+```bash
+codex plugin marketplace add EL4CTEO/godot-skills
+codex plugin add godot-agent-skills@godot-agent-skills
+```
+
 **Any agent** (clone, then run the installer):
 ```bash
 git clone https://github.com/EL4CTEO/godot-skills
