@@ -16,27 +16,66 @@ NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 DESC_TARGET, DESC_MAX = 400, 1024
 TOK_WARN, TOK_MAX, LINES_MAX = 3000, 5000, 500
 LINK_RE = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
+QUOTED_SCALAR = r""""(?:[^"\\]|\\.)*"|'(?:[^']|'')*'"""
+FIELD_RE = re.compile(rf"^({QUOTED_SCALAR}|[\w.-]+)[ \t]*:[ \t]*(.*)$")
+QUOTED_VALUE_RE = re.compile(rf"({QUOTED_SCALAR})(?:[ \t]+#.*)?")
+BLOCK_HEADER_RE = re.compile(r"[>|](?:[+-][1-9]?|[1-9][+-]?)?(?:[ \t]+#.*)?")
+PLAIN_SCALAR_TRAP_RE = re.compile(r"^#|:[ \t]|:$|[ \t]#")
 
 
 def tokens(text):
     return len(text) // 4  # rough, model-agnostic
 
 
-def frontmatter(text):
+def frontmatter(text, *, unsafe_plain_fields=None):
     if not text.startswith("---\n"):
         return None, text
     end = text.find("\n---", 4)
     if end < 0:
         return None, text
     fm, body = {}, text[end + 4:].lstrip("\n")
-    key = None
+    key = mode = None
     for line in text[4:end].splitlines():
-        m = re.match(r"^([A-Za-z_-]+):\s*(.*)$", line)
-        if m and not line.startswith(" "):
-            key, val = m.group(1), m.group(2).strip()
-            fm[key] = val.strip("\"'") if val not in (">", "|", ">-", "|-") else ""
-        elif key and line.startswith(" ") and fm.get(key) is not None and key != "metadata":
-            fm[key] = (fm[key] + " " + line.strip()).strip()
+        m = FIELD_RE.match(line)
+        if m:
+            key, val = m.group(1).strip("\"'"), m.group(2).strip()
+            fm[key] = ""
+        elif mode is not None and key != "metadata" and line.startswith(" "):
+            val = line.strip()
+            if mode == "plain" and val.startswith("#"):
+                continue
+        else:
+            continue
+
+        if m or (mode == "plain" and not fm[key]):
+            quoted = QUOTED_VALUE_RE.fullmatch(val)
+            if quoted:
+                mode, val = None, quoted.group(1)[1:-1]
+            elif val.startswith(('"', "'")):
+                mode = "quoted_dq" if val.startswith('"') else "quoted_sq"
+                val = val[1:]
+            elif BLOCK_HEADER_RE.fullmatch(val):
+                mode, val = "block", ""
+            elif val.startswith(("[", "{")):
+                mode = "flow"
+            elif key == "metadata" and (not val or val.startswith("#")):
+                mode, val = None, ""
+            else:
+                mode = "plain"
+        elif mode in ("quoted_dq", "quoted_sq"):
+            # Reuse the one-line escape rules to detect a closing quote on this line.
+            quote = '"' if mode == "quoted_dq" else "'"
+            quoted = QUOTED_VALUE_RE.fullmatch(quote + val)
+            if quoted:
+                mode, val = None, quoted.group(1)[1:-1]
+
+        if mode == "plain":
+            if (unsafe_plain_fields is not None and PLAIN_SCALAR_TRAP_RE.search(val)
+                    and key not in unsafe_plain_fields):
+                unsafe_plain_fields.append(key)
+            if val.startswith("#"):
+                mode, val = None, ""
+        fm[key] = (fm[key] + " " + val).strip() if fm[key] else val
     return fm, body
 
 
@@ -47,7 +86,8 @@ def check_skill(d, errs, warns):
         errs.append(f"{rel}: missing SKILL.md")
         return
     text = md.read_text("utf-8")
-    fm, body = frontmatter(text)
+    unsafe_plain_fields = []
+    fm, body = frontmatter(text, unsafe_plain_fields=unsafe_plain_fields)
     if fm is None:
         errs.append(f"{rel}: no YAML frontmatter")
         return
@@ -56,9 +96,9 @@ def check_skill(d, errs, warns):
         errs.append(f"{rel}: invalid name {name!r}")
     if name != d.name:
         errs.append(f"{rel}: name {name!r} != dir {d.name!r}")
-    raw = next((ln for ln in text.splitlines() if ln.startswith("description:")), "")
-    if ": " in raw[len("description: "):] or " #" in raw:
-        errs.append(f"{rel}: description has ': ' or ' #' (breaks YAML plain scalars; quote it)")
+    for key in unsafe_plain_fields:
+        errs.append(f"{rel}: {key} has an unsafe YAML plain scalar "
+                    "(quote values that start with '#', contain ': ' or ' #', or end with ':')")
     if not 1 <= len(desc) <= DESC_MAX:
         errs.append(f"{rel}: description length {len(desc)} (1-{DESC_MAX})")
     elif len(desc) > DESC_TARGET:
