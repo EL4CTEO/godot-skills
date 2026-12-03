@@ -2,7 +2,7 @@
 name: godot-mobile-web
 description: Mobile (Android, iOS) and Web games in Godot 4.7 - renderer choice, safe areas and notches, orientation, touch and virtual keyboard, app lifecycle and back button, battery limits, haptics, permissions, Android/iOS plugins, in-app purchases, Web threads vs no-threads, COOP/COEP hosting, sample audio, JavaScriptBridge, with a local web server and export checker. Use for phone or browser builds.
 license: MIT
-compatibility: Godot 4.7+ (Web: GDScript only). Python 3.9+ for scripts/serve_web.py.
+compatibility: "Godot 4.7+ (Web: GDScript only). Python 3.9+ for scripts/serve_web.py."
 metadata:
   author: godot-agent-skills
   version: "1.1.1"
