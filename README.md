@@ -93,6 +93,10 @@ python tools/trigger_check.py              # skill routing
 python tools/run_tests.py                  # real-engine tests (set GODOT_EXE if needed)
 ```
 
+## Contributors
+
+<a href="https://github.com/EL4CTEO/godot-skills/graphs/contributors"><img src="https://contrib.rocks/image?repo=EL4CTEO/godot-skills" alt="Contributors"></a>
+
 ## Credits
 
 Godot logo by Andrea Calabró, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

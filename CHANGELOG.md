@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2
+- Fixed: `godot-mobile-web` frontmatter `compatibility` is quoted so strict YAML parsers load it (#2, #3, thanks @dennev).
+- `validate_skills.py` now lints unsafe plain scalars in every frontmatter field, with regression tests.
+
 ## 1.1.1
 - Codex: installable via marketplace (#1, thanks @GamerDubz).
 
