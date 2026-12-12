@@ -182,7 +182,7 @@ def fetch_official_docs(idx, dest):
     tag = re.match(r"Godot Engine v(\d+\.\d+(?:\.\d+)?)\.(\w+)", idx["version"])
     if not tag:
         return []
-    ref = f"{tag.group(1)}-{tag.group(2)}"  # git tag, e.g. 4.7.2-stable
+    ref = f"{tag.group(1)}-{tag.group(2)}"  # git tag, e.g. 4.8-stable
     if not any(dest.rglob("*.xml")) and shutil.which("git"):
         shutil.rmtree(dest, ignore_errors=True)
         try:

@@ -1,25 +1,25 @@
 ---
 name: godot-core
-description: Start here for any Godot 4.7 task (GDScript or C#/.NET). Exact API lookup from the installed engine, headless run/import/smoke tests, safe scene editing, project inspection, 4.5-4.7 changes and Godot 3 traps, and routing to the specialized godot-* skills. Use for any Godot, .gd, .cs, .tscn or project.godot request.
+description: Start here for any Godot 4.8 task (GDScript or C#/.NET). Exact API lookup from the installed engine, headless run/import/smoke tests, safe scene editing, project inspection, 4.5-4.8 changes and Godot 3 traps, and routing to the specialized godot-* skills. Use for any Godot, .gd, .cs, .tscn or project.godot request.
 license: MIT
-compatibility: Godot 4.7+ (standard or .NET build). Python 3.9+ for scripts. .NET 8+ SDK for C# projects.
+compatibility: Godot 4.8+ (standard or .NET build). Python 3.9+ for scripts. .NET 10+ SDK for C# projects.
 metadata:
   author: godot-agent-skills
-  version: "1.1.1"
+  version: "2.0.0"
 ---
 
-# Godot Core (4.7)
+# Godot Core (4.8)
 
 Script paths below are relative to this skill's folder. Sibling skills sit next to it (`../godot-csharp/...`).
 All scripts print one compact JSON object. Run them; you don't need to read them. Set `GODOT_EXE` if the engine isn't found.
 
 ## Non-negotiables
-1. **Never guess an API.** Your training data mixes Godot 3, early 4.x and 4.7. Check names, signatures, defaults and the matching C# name before you use them:
+1. **Never guess an API.** Your training data mixes Godot 3 and several 4.x versions, and 4.8 is probably newer than all of it. Check names, signatures, defaults and the matching C# name before you use them:
    `python scripts/api_lookup.py Class.member`, or `Class` / `--search word` / `@export_range` / `ProjectSettings.physics/3d/physics_engine`.
    It reads the engine you have installed, so the answer is always correct for that version.
 2. **Don't hand-write `.tscn`/`.tres` structure.** Use `scripts/scene_edit.py`, which builds scenes through Godot itself. It never saves a half-applied edit. Changing a single property value in a text file is fine.
 3. **Verify before you say it's done:** run `gd_check.py` and/or `cs_build.py`, then `run_godot.py smoke`, then `test_run.py` (see the loop below).
-4. Read [references/godot3-traps.md](references/godot3-traps.md) before writing code from memory. Read [references/whats-new.md](references/whats-new.md) whenever a feature might be new (4.5–4.7).
+4. Read [references/godot3-traps.md](references/godot3-traps.md) before writing code from memory. Read [references/whats-new.md](references/whats-new.md) whenever a feature might be new (4.5–4.8) or a project was made with an older 4.x.
 
 ## Route to the specialized skill
 | Task | Skill |
@@ -28,7 +28,7 @@ All scripts print one compact JSON object. Run them; you don't need to read them
 | C#/.NET: csproj, partial classes, [Export]/[Signal], interop, marshaling | `godot-csharp` |
 | Project structure, scenes vs scripts, autoloads, Resources, state machines, saves | `godot-architecture` |
 | 2D: TileMapLayer, Parallax2D, Camera2D, 2D lights | `godot-2d` |
-| 3D rendering: renderers, lights (AreaLight3D), GI, materials, HDR, import | `godot-3d-rendering` |
+| 3D: renderers, lights, GI, materials, import, cameras, controllers, GridMap/CSG levels | `godot-3d` |
 | Physics: Jolt, CharacterBody, raycasts, layers, ragdolls | `godot-physics` |
 | UI: Controls, containers, themes, responsive layout, accessibility | `godot-ui` |
 | Input: actions, rebinding, gamepads, gyro, touch, VirtualJoystick | `godot-input` |
@@ -37,19 +37,15 @@ All scripts print one compact JSON object. Run them; you don't need to read them
 | Audio: buses, interactive music, 3D audio | `godot-audio` |
 | Multiplayer, RPC, replication, HTTP, sockets | `godot-networking` |
 | Profiling, optimization, threading, servers | `godot-performance` |
-| Export presets, templates, CLI/CI builds, platforms | `godot-export-ci` |
-| `@tool`, EditorPlugin, docks, import/export plugins, GDExtension | `godot-editor-tooling` |
+| Export presets, templates, signing, CI, and phone/browser behavior (safe area, lifecycle, Web hosting) | `godot-export-platforms` |
 | Unit tests (GdUnit4, gdUnit4Net), debugging, logging | `godot-testing-debug` |
-| VR/AR, OpenXR | `godot-xr` |
 | Pathfinding, navmesh, enemy AI, behavior trees | `godot-navigation-ai` |
-| 3D controllers, third-person cameras, GridMap/CSG levels | `godot-3d-gameplay` |
 | Procedural levels, noise, dungeons, runtime meshes | `godot-procedural` |
 | Upgrading from Godot 3 / older 4.x, porting from Unity | `godot-migration` |
-| Phones, tablets, browsers: safe area, lifecycle, Web hosting | `godot-mobile-web` |
 | Dialogue, quests, story flags, cutscenes | `godot-narrative` |
 | Mods, DLC, PCK packs, patches | `godot-modding-dlc` |
 | Screen shake, hit-stop, juice, trailers | `godot-game-feel` |
-| Third-party addons and plugins | `godot-addons` |
+| Third-party addons, and building your own: `@tool`, EditorPlugin, docks, importers, GDExtension | `godot-addons` |
 
 ## Tools
 | Need | Command |
@@ -78,13 +74,14 @@ For GPU-dependent visuals, ask the user to check the running game. Headless mode
 
 ## Project facts to check first
 Run `project_inspect.py` and respect what it finds:
-- the renderer (`forward_plus`, `mobile` or `gl_compatibility`), which decides what you may use (see `godot-3d-rendering`)
+- the renderer (`forward_plus`, `mobile` or `gl_compatibility`), which decides what you may use (see `godot-3d`)
+- the engine version the project was last saved with (`config/features`): defaults differ between versions, so a project made in 4.5 keeps its old ones
 - the 3D physics engine (new 4.6+ projects use Jolt)
-- the stretch mode (new 4.7 projects use `canvas_items` + `expand`)
+- the stretch mode (new 4.7+ projects use `canvas_items` + `expand`)
 - whether the project has C#, from `csharp` in the output: mixed GDScript + C# projects are valid
 - existing autoloads, input actions and folder layout, which you reuse instead of duplicating
 
 ## References
-- [references/godot3-traps.md](references/godot3-traps.md): stale Godot 3 / early-4 APIs and their 4.7 replacements
-- [references/whats-new.md](references/whats-new.md): 4.5, 4.6 and 4.7 features and breaking changes, from a diff of the real API
-- [references/cli.md](references/cli.md): Godot command-line flags (from 4.7.2 `--help`)
+- [references/godot3-traps.md](references/godot3-traps.md): stale Godot 3 / early-4 APIs and their 4.8 replacements
+- [references/whats-new.md](references/whats-new.md): 4.5 to 4.8 features and breaking changes, from a diff of the real API
+- [references/cli.md](references/cli.md): Godot command-line flags (from 4.8 `--help`)

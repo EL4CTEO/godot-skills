@@ -1,14 +1,14 @@
 ---
 name: godot-audio
-description: Audio in Godot 4.7 - bus layout and effects, volume in linear vs dB, SFX players with polyphony and randomization, 3D positional audio (attenuation, doppler, Area reverb buses), adaptive music with AudioStreamInteractive/Synchronized/Playlist, procedural audio and capture, import/loop settings, web playback type. Use for sound effects, music systems, mixers or audio settings menus.
+description: Audio in Godot 4.8 - bus layout and effects, volume in linear vs dB, SFX players with polyphony and randomization, 3D positional audio (attenuation, doppler, Area reverb buses), adaptive music with AudioStreamInteractive/Synchronized/Playlist, procedural audio and capture, import/loop settings, web playback type. Use for sound effects, music systems, mixers or audio settings menus.
 license: MIT
-compatibility: Godot 4.7+ (GDScript and C#).
+compatibility: Godot 4.8+ (GDScript and C#).
 metadata:
   author: godot-agent-skills
-  version: "1.1.1"
+  version: "2.0.0"
 ---
 
-# Audio (4.7)
+# Audio (4.8)
 
 Headless runs use the Dummy audio driver, so code paths execute but nothing is heard. Ask the user to listen.
 
@@ -16,13 +16,14 @@ Headless runs use the Dummy audio driver, so code paths execute but nothing is h
 `Master` ← `Music`, `SFX` (← `UI`, `Footsteps`), `Voice`, `Ambience`. Players pick a bus (`bus = &"SFX"`). Put effects on buses, not per player: Reverb on an `SFX_Reverb` bus fed by sends, a Compressor on Music with a voice sidechain (ducking), and `AudioEffectHardLimiter` on Master (`AudioEffectLimiter` is deprecated).
 Code: `AudioServer.get_bus_index(&"Music")`, `set_bus_volume_linear(i, 0.8)` (4.4+; use it for sliders), `set_bus_volume_db`, `set_bus_mute`, `add_bus_effect` and `set_bus_effect_enabled`.
 Settings sliders should be **linear 0..1**. `linear_to_db()`/`db_to_linear()` convert when needed. Never put dB on a slider directly.
+**UI sounds (4.8):** button clicks, hovers and focus moves come from theme sound items (`godot-ui`), not from players you wire by hand. They play on the bus named by `audio/buses/gui_theme_bus` (default `Master`): set it to `UI` so the UI volume slider controls them.
 
 ## Players
 - `AudioStreamPlayer` (UI and music), `AudioStreamPlayer2D` and `AudioStreamPlayer3D` (positional). `volume_linear` exists too.
 - Overlapping SFX (gunshots, footsteps): raise `max_polyphony` on one player instead of spawning players. Use `AudioStreamRandomizer` (random pitch in semitones, 4.7 `random_pitch_semitones`, random volume, several variations) as the stream.
 - Fire and forget: spawn a player, `play()`, then `finished.connect(queue_free)`. Pool them for heavy use (see the reference).
 - 3D: tune `unit_size` and `max_distance`, `attenuation_model` (inverse, inverse square, log, disabled), `attenuation_filter_cutoff_hz` (muffles distance), `doppler_tracking` on the player **and** the `AudioListener3D`/camera, and `panning_strength`. Reverb zones: `Area3D.reverb_bus_enabled` + `reverb_bus_name`, or `audio_bus_override`.
-- 4.7 change: `AudioStreamPlayer2D/3D.area_mask` defaults to 0. If you rely on Area bus overrides, set the mask to the areas' layer.
+- `AudioStreamPlayer2D/3D.area_mask` defaults to 0 since 4.7. If you rely on Area bus overrides, set the mask to the areas' layer.
 
 ## Music systems (no code-side crossfading hacks)
 - `AudioStreamInteractive`: clips (intro, explore, combat, boss) plus transition rules (`add_transition(from, to, from_time, to_time, fade_mode, fade_beats, …)`) with beat- or bar-synced switches. Switch at runtime with `(player.get_stream_playback() as AudioStreamPlaybackInteractive).switch_to_clip_by_name(&"combat")`. Set BPM, beat count and bar beats on the imported Ogg/WAV for musical timing.

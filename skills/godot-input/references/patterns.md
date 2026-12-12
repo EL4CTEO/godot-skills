@@ -102,7 +102,7 @@ func _input(event: InputEvent) -> void:
 		device_changed.emit(kind)
 ```
 
-## Gyro aiming (4.7 motion sensors) blended with the right stick
+## Gyro aiming (motion sensors, 4.7+) blended with the right stick
 ```gdscript
 extends Node3D
 
@@ -114,6 +114,7 @@ extends Node3D
 
 
 func _ready() -> void:
+	# 4.8 calibrates the gyro by itself while the pad rests, so there is no calibration step here
 	if Input.has_joy_motion_sensors(device):
 		Input.set_joy_motion_sensors_enabled(device, true)
 
@@ -129,6 +130,28 @@ func _process(delta: float) -> void:
 		rotate_y(gyro.y * gyro_sensitivity * delta)
 		pivot.rotate_x(gyro.x * gyro_sensitivity * delta)
 	pivot.rotation.x = clampf(pivot.rotation.x, -1.4, 1.4)
+```
+
+## Gamepad touchpad as a cursor (4.8, experimental)
+```gdscript
+extends Control
+
+## Moves a cursor Control with the first finger on a DualSense / DualShock / Steam-style touchpad.
+
+@export var device := 0
+@export var cursor: Control
+
+
+func _process(_delta: float) -> void:
+	if Input.get_joy_num_touchpads(device) == 0:
+		return
+	var fingers := Input.get_joy_touchpad_fingers(device)
+	cursor.visible = not fingers.is_empty()
+	if fingers.is_empty():
+		return
+	# 0..1 on both axes, (0, 0) = top-left corner of the touchpad
+	var uv := Input.get_joy_touchpad_finger_position(device, fingers[0])
+	cursor.position = uv * size - cursor.size * 0.5
 ```
 
 ## Touch camera: one-finger drag to orbit, pinch to zoom

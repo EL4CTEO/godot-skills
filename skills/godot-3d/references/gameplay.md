@@ -1,4 +1,4 @@
-# 3D gameplay patterns (compiled by the tests)
+# 3D gameplay patterns (compiled by the test suite)
 
 ## Third-person controller (camera-relative, model faces movement)
 ```gdscript

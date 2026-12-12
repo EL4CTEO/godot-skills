@@ -30,7 +30,7 @@ def test_cs_init_matches_editor_template():
     r = script("godot-csharp", "cs_build", "--init", cwd=p)
     assert r["ok"] and r["sdk"].startswith("Godot.NET.Sdk/4."), r
     text = (p / "GdFixture.csproj").read_text("utf-8")
-    assert "<TargetFramework>net8.0</TargetFramework>" in text and "net9.0" in text and "EnableDynamicLoading" in text
+    assert "<TargetFramework>net10.0</TargetFramework>" in text and "'android' \">net10.0<" in text and "EnableDynamicLoading" in text
     (p / "scripts" / "Hello.cs").write_text("using Godot;\npublic partial class Hello : Node { }\n", "utf-8")
     assert script("godot-csharp", "cs_build", cwd=p)["ok"]
 

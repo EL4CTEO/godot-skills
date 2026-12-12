@@ -1,14 +1,14 @@
 ---
 name: godot-modding-dlc
-description: Mod support, DLC and patches in Godot 4.7 - resource packs (PCK/ZIP) with load_resource_pack, load timing and file overrides, mod folders, manifests and load order, registries and a mod API, runtime loading of images, audio, glTF and fonts, PCKPacker mod tools, Godot Mod Loader, Steam Workshop, DLC packs, delta patches, security limits. Use for mods, user content, DLC or patching.
+description: Mod support, DLC and patches in Godot 4.8 - resource packs (PCK/ZIP) with load_resource_pack, load timing and file overrides, mod folders, manifests and load order, registries and a mod API, runtime loading of images, audio, glTF and fonts, PCKPacker mod tools, Godot Mod Loader, Steam Workshop, DLC packs, delta patches, security limits. Use for mods, user content, DLC or patching.
 license: MIT
-compatibility: Godot 4.7+ (GDScript and C#).
+compatibility: Godot 4.8+ (GDScript and C#).
 metadata:
   author: godot-agent-skills
-  version: "1.1.1"
+  version: "2.0.0"
 ---
 
-# Modding, DLC and Patches (4.7)
+# Modding, DLC and Patches (4.8)
 
 ## Choose the kind of mod support
 | Level | What mods can do | How |
@@ -24,7 +24,7 @@ Start with data mods plus a registry API. Add packs when modders need scenes and
 - **Timing**: resources already loaded or preloaded stay cached. Load packs as early as possible, in an autoload's `_init()` (the first autoload), before the main scene loads. To swap later, reload with `ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REPLACE)` and rebuild the scenes that use it.
 - Where to look: `user://mods/` (always writable) and the folder next to the executable (`OS.get_executable_path().get_base_dir() + "/mods"`, for Steam/manual installs; not writable on every platform). In the editor, `OS.has_feature("editor")` points to a dev folder instead.
 - Ask mods to put their files under `res://mods/<mod_id>/` so two mods don't overwrite each other by accident. Overrides then become deliberate (same path as a game file).
-- A pack must be exported by the **same Godot version** (4.7.x) as the game, from a project with the same import settings. Give modders a "mod SDK" project: the game's public assets and scripts, a sample mod and an export preset (`godot --headless --export-pack "Mod" mymod.pck`, see `godot-export-ci`).
+- A pack must be exported by the **same Godot version** (same 4.8.x) as the game, from a project with the same import settings. Give modders a "mod SDK" project: the game's public assets and scripts, a sample mod and an export preset (`godot --headless --export-pack "Mod" mymod.pck`, see `godot-export-platforms`).
 - **`class_name` in mod scripts isn't reliable** (the global class cache comes from the game). Mods should reference scripts and scenes by path or through your registry.
 - C# games: GDScript mods still work in .NET builds. Mod C# assemblies aren't loaded from packs; supporting them needs your own `AssemblyLoadContext` code. Most games keep mods GDScript or data only.
 

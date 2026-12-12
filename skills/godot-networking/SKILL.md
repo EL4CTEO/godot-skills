@@ -1,14 +1,14 @@
 ---
 name: godot-networking
-description: Networking in Godot 4.7 - high-level multiplayer (ENet, WebSocket, WebRTC), server-authoritative design, @rpc / [Rpc] modes, MultiplayerSpawner and MultiplayerSynchronizer replication, authority, authentication, dedicated headless servers, interpolation, security rules, plus HTTPRequest/REST, raw TCP/UDP/WebSocket. Use for online or LAN multiplayer, co-op, lobbies, or calling web APIs.
+description: Networking in Godot 4.8 - high-level multiplayer (ENet, WebSocket, WebRTC), server-authoritative design, @rpc / [Rpc] modes, MultiplayerSpawner and MultiplayerSynchronizer replication, authority, authentication, dedicated headless servers, interpolation, security rules, plus HTTPRequest/REST, raw TCP/UDP/WebSocket. Use for online or LAN multiplayer, co-op, lobbies, or calling web APIs.
 license: MIT
-compatibility: Godot 4.7+ (GDScript and C#).
+compatibility: Godot 4.8+ (GDScript and C#).
 metadata:
   author: godot-agent-skills
-  version: "1.1.1"
+  version: "2.0.0"
 ---
 
-# Networking (4.7)
+# Networking (4.8)
 
 ## Architecture first
 - **Server-authoritative.** The server (or listen host) owns game state. Clients send *inputs and requests*, never results ("I picked up item 42", not "my gold is 9999").
@@ -37,6 +37,7 @@ metadata:
 
 ## HTTP and web APIs
 - `HTTPRequest` node: `request(url, headers, method, body)`, then `request_completed(result, code, headers, body)`. Parse with `JSON.parse_string(body.get_string_from_utf8())`. Use one request at a time per node (create more nodes for parallel requests), and set `timeout`.
+- Big downloads (patches, DLC): set `download_file` so the body streams to disk. 4.8 can resume: `keep_partial_download = true` keeps the partial file on failure, then retry with a `Range: bytes=<size>-` header and `append_to_download_file = true` (the server must answer 206).
 - TLS is automatic for https. For custom CAs use `TLSOptions.client(trusted_cert)`.
 - Lower level: `HTTPClient` (streaming), `WebSocketPeer` (`connect_to_url`, call `poll()` every frame), `StreamPeerTCP` (4.6+: `poll()`/`get_status()` live on `StreamPeerSocket`), `PacketPeerUDP` and `StreamPeerUDS` (Unix sockets, 4.6+).
 - Never ship secret API keys in the client. Route them through your own backend.
@@ -44,4 +45,4 @@ metadata:
 ## Testing locally
 Debug → "Customize Run Instances" in the editor can launch several instances with different arguments (`--server`, `--client`). From the CLI, start one headless server process plus GUI clients. `run_godot.py smoke` covers a headless server boot.
 
-Lobby (ENet host/join), spawner + synchronizer player, validated RPCs, HTTP client, C# RPCs (compiled by the tests): [references/patterns.md](references/patterns.md)
+Lobby (ENet host/join), spawner + synchronizer player, validated RPCs, HTTP client, resumable download, C# RPCs (compiled by the tests): [references/patterns.md](references/patterns.md)

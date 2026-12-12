@@ -1,14 +1,14 @@
 ---
 name: godot-animation
-description: Animation in Godot 4.7 - AnimationPlayer and libraries, AnimationTree (state machines, blend spaces with sync_mode, one-shots, conditions), root motion, method/audio tracks, Tween recipes incl. tween_await (4.7), skeletons, the 4.6 IK framework (TwoBoneIK3D, FABRIK3D, CCDIK3D, SplineIK3D), LookAt/bone constraints, procedural animation. Use for character animation, cutscenes, UI motion or IK.
+description: Animation in Godot 4.8 - AnimationPlayer and libraries, AnimationTree (state machines, blend spaces, one-shots, observer signals), root motion, method/audio tracks, Tween recipes with tween_await, skeletons, the IK framework (TwoBoneIK3D, FABRIK3D, CCDIK3D, SplineIK3D), LookAt/bone constraints, procedural animation. Use for character animation, cutscenes, UI motion or IK.
 license: MIT
-compatibility: Godot 4.7+ (GDScript and C#).
+compatibility: Godot 4.8+ (GDScript and C#).
 metadata:
   author: godot-agent-skills
-  version: "1.1.1"
+  version: "2.0.0"
 ---
 
-# Animation (4.7)
+# Animation (4.8)
 
 Asset-side work (rigging, clips, root motion export) belongs in Blender. See the `blender-animation` and `blender-export-pipelines` skills if they're installed.
 
@@ -16,6 +16,8 @@ Asset-side work (rigging, clips, root motion export) belongs in Blender. See the
 - Animations live in `AnimationLibrary` resources. The default library is `""`, so `play(&"run")` works, and other libraries are addressed as `&"lib/run"`. Imported GLB clips arrive as a library. Make a clip loop in the import settings (or with a `-loop` suffix) instead of editing the imported animation.
 - `play(name, custom_blend, speed)`, `play_backwards`, `queue`, `seek(t, true)`, `speed_scale`. The `animation_finished(name)` signal lives on `AnimationMixer`. `play_with_capture` blends from the current pose.
 - Tracks can set any property, call methods (`TYPE_METHOD`), play audio, run Bezier curves or start other animations. Use method tracks for footsteps and hit frames instead of timers.
+- Interpolation per track: nearest, linear, cubic, and since 4.8 `INTERPOLATION_MAKIMA` (smooth like cubic but without overshoot between keys; `MAKIMA_ANGLE` for rotations).
+- `clear_cache_on_stop = false` (4.8) keeps the track cache between plays, for animations that restart all the time.
 - 4.6 C# break: `current_animation`, `assigned_animation` and `autoplay` are `StringName`.
 
 ## AnimationTree (use it for any character with more than ~3 states)
@@ -25,7 +27,8 @@ Asset-side work (rigging, clips, root motion export) belongs in Blender. See the
   - Conditions on transitions: `parameters/conditions/is_grounded = true`. Advance expressions: set `advance_expression_base_node` and write expressions like `velocity.length() > 0.1`.
   - Blend space: `parameters/Locomotion/blend_position = Vector2(x, y)` (or a float for 1D).
   - One-shot: `parameters/Attack/request = AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE`. Transition node: `parameters/State/transition_request = "crouch"`.
-- **4.7:** blend spaces use `sync_mode` (`SYNC_MODE_NONE`, `INDEPENDENT`, `CYCLIC_MUTABLE`, `CYCLIC_CONSTANT`) instead of the old `sync` bool. Cyclic modes keep walk and run feet in phase.
+- Blend spaces use `sync_mode` (4.7+: `SYNC_MODE_NONE`, `INDEPENDENT`, `CYCLIC_MUTABLE`, `CYCLIC_CONSTANT`) instead of the old `sync` bool. Cyclic modes keep walk and run feet in phase.
+- **Signals from tree nodes (4.8, experimental):** assign an observer to the node's `observer` parameter, then connect to it: `tree.set("parameters/Attack/observer", AnimationNodeObserverOneShot.new())` gives `started`, `fade_in_finished`, `fade_out_started`, `finished`. `AnimationNodeObserverTransition` has `state_started`/`state_finished`, `AnimationNodeObserverBlendSpace` has `closest_point_changed`. The parameter is null until you set it (in the inspector or in code). No more polling `active` every frame.
 - `callback_mode_process`: physics for gameplay-synced characters, idle for visuals. Use `MANUAL` + `advance(delta)` for deterministic or networked playback.
 
 ## Root motion
@@ -42,10 +45,11 @@ Set `root_motion_track` (for example `^"Armature/Skeleton3D:Root"`). Each physic
 - Limits and helpers: `JointLimitationCone3D`, `BoneTwistDisperser3D`, `LimitAngularVelocityModifier3D` (4.6+).
 - Constraints (4.5+): `LookAtModifier3D` (head tracking; 4.7 default `relative = false`), `AimModifier3D`, `CopyTransformModifier3D`, `ConvertTransformModifier3D`. Secondary motion: `SpringBoneSimulator3D` (hair, tails, cloth strips).
 - `BoneAttachment3D` attaches weapons and props to a bone.
+- Body-shape sliders (4.8): `Skeleton3D.set_bone_skin_scale(bone, scale)` thickens or lengthens the skin of one bone without scaling its children; add a `BoneSpaceAdjuster3D` so child bones follow the new length.
 - 2D: `Skeleton2D` + `Bone2D` with `SkeletonModification2D*` stacks.
 
 ## Procedural animation tips
 - Use frame-rate-independent smoothing, `x = lerp(x, target, 1.0 - exp(-speed * delta))`, instead of `lerp(x, target, 0.1)`.
 - For squash and stretch, put the scale on a visual child node, never on the physics body.
 
-Character AnimationTree driver, root motion, foot IK setup, tween recipes (compiled by the tests): [references/patterns.md](references/patterns.md)
+Character AnimationTree driver with a one-shot observer, root motion, leg IK setup, tween recipes, animations built in code (compiled by the tests): [references/patterns.md](references/patterns.md)

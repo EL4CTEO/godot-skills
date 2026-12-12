@@ -27,6 +27,7 @@ func unlock_achievement(id: String) -> void:
 
 
 ## GDExtension classes exist only when the extension loaded on this platform.
+## ClassDB knows engine and extension classes only: since 4.8, can_instantiate is false for class_name scripts.
 func make_optional_node(gdextension_class: StringName, fallback: GDScript) -> Node:
 	if ClassDB.class_exists(gdextension_class) and ClassDB.can_instantiate(gdextension_class):
 		return ClassDB.instantiate(gdextension_class) as Node

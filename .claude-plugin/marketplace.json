@@ -1,12 +1,12 @@
 {
   "name": "godot-agent-skills",
-  "description": "Godot 4.7 skills for AI agents (GDScript + C#)",
+  "description": "Godot 4.8 skills for AI agents (GDScript + C#)",
   "owner": { "name": "EL4CTEO" },
   "plugins": [
     {
       "name": "godot-agent-skills",
       "source": "./",
-      "description": "27 tested Godot 4.7 skills: API lookup, scenes, GDScript, C#, 2D/3D, physics, UI, input, animation, shaders, audio, networking, export, testing, XR, AI, procedural, migration, mobile/web, narrative, modding, game feel, addons"
+      "description": "23 tested Godot 4.8 skills: API lookup, scenes, GDScript, C#, 2D/3D, physics, UI, input, animation, shaders, audio, networking, export and mobile/web, testing, AI, procedural, migration, narrative, modding, game feel, addons and editor tools"
     }
   ]
 }

@@ -1,8 +1,41 @@
-# What's new in 4.5, 4.6 and 4.7 (what to use, what changed)
+# What's new in 4.5 to 4.8 (what to use, what changed)
 
-Sources: a diff of the 4.4, 4.5 and 4.7.2 `extension_api.json` files, the official release notes and the migration guides. Check exact signatures with `api_lookup.py`.
+Sources: diffs of the engine API between 4.4, 4.5, 4.7.2 and 4.8, the official release notes and the migration guides. Check exact signatures with `api_lookup.py`.
 
-## 4.7 (current: 4.7.2, Aug 2026; patch releases have no compatibility breaks)
+## 4.8 (current, Dec 2026; patch releases have no compatibility breaks)
+**Use**
+- `Trail3D`: sword slashes, tire tracks, projectile trails in every renderer (`lifetime` or `max_length`, `width_curve`, `color_gradient`, billboard mode). See `godot-shaders-vfx`.
+- **Theme sounds:** Controls play sounds from theme items (`pressed_sound`, `hover_sound`, `focus_sound`…) on the bus `audio/buses/gui_theme_bus`. Override per node with `add_theme_sound_override()`. See `godot-ui`.
+- Text that fits its box: `Label`/`RichTextLabel.resize_font_to_fit` with `minimum_font_size`/`maximum_font_size`. `SpinBox.format` (`"%d px"`), `TabBar.tab_sizing`, `BoxContainer.reverse_sort`, sticky `Tree` rows.
+- `FuzzySearch` (experimental): `search(query, target)` and `search_all(query, targets)` return scored `FuzzySearchMatch` objects.
+- Physics queries without allocations: `PhysicsDirectSpaceState3D.intersect_ray_into(params, result)` and the other `*_into` methods fill reusable result objects. `RigidBody2D/3D.get_velocity_at_position()`.
+- Rendering: screen-space contact shadows for directional lights and multi-bounce AO (Forward+), texture mip streaming (Forward+/Mobile, experimental), `LightmapGI.specular_intensity`, **decals in the Compatibility renderer** (so on Web too), ASTC 6×6 and `Image.CompressProfile`, the import option `mipmaps/preserve_alpha_test_coverage` for foliage.
+- Animation: `Animation.INTERPOLATION_MAKIMA` (smooth, no overshoot), `AnimationNodeObserver` objects that emit signals for AnimationTree one-shots, transitions and blend spaces (experimental), `BoneSpaceAdjuster3D` with `Skeleton3D.set_bone_skin_scale()`.
+- Input: gamepad touchpads (`Input.get_joy_touchpad_fingers()`), `InputEventScreenTouch.long_press`, `Input.get_device_orientation()`, gyro auto-calibration, a built-in fullscreen toggle (Alt+Enter, action `ui_toggle_fullscreen`).
+- `HTTPRequest.keep_partial_download` + `append_to_download_file` resume downloads. `DisplayServer.send_toast_notification()` (Windows). `ResourceLoader.get_resource_type(path)`, `OS.get_preferred_locales()`, `BaseButton.press()`, `Vector2.inverse()`.
+- GDScript: `[note]`, `[warning]`, `[tip]`, `[important]` tags in doc comments; wavy underlines for errors; experimental symbol rename.
+- C#: .NET 10 (C# 14), `[IgnoreMember]` keeps a member away from Godot, faster interop.
+- Shaders: `bool` converts implicitly to `float`/`int`/`uint` constants; VisualShader node groups; `Shader.set_include_path()`.
+- Editor: main screens are docks (`EditorDock.DOCK_SLOT_MAIN_SCREEN`), Project → Setup Android Build… installs the Android and Java SDKs, AAR export, a macOS architecture selector, a filter for export options, `Object` values written one property per line in `.tscn`/`.tres` (smaller diffs), an upgrade prompt for older projects in the Project Manager.
+
+**Breaking / behavior**
+- **C# needs .NET 10** (`net10.0`, Visual Studio 2026 or the .NET 10 SDK). The Sdk is `Godot.NET.Sdk/4.8.0`.
+- `Node3D._enter_world`/`_exit_world` are gone: handle `NOTIFICATION_ENTER_WORLD`/`NOTIFICATION_EXIT_WORLD`.
+- `Image.compress()`/`compress_from_channels()` take a `CompressProfile` where the ASTC format was.
+- `ClassDB.can_instantiate()` is false for script global classes: look them up in `ProjectSettings.get_global_class_list()`.
+- GDScript: a script can't extend its own inner class. A triple-quoted string used as a comment now raises the `standalone_expression` warning. `@onready var x := $Node as Type` raises `onready_with_cast`.
+- New-project defaults only: focus navigation strategy Balloon (`gui/common/auto_focus_strategy`), gamepad input ignored while the window is unfocused, multi-bounce AO on. Existing projects keep their values.
+- Alt+Enter toggles fullscreen by default: drop your own toggle or turn off `display/window/size/enable_toggle_fullscreen_shortcut`.
+- Gamepad gyro calibrates itself: `Input.set_joy_motion_sensors_auto_calibration_enabled(device, false)` to opt out.
+- Compositor effects see resolved depth after the transparent pass only when `access_resolved_depth` is true.
+- Editor plugins: `_has_main_screen`, `_get_plugin_icon`, `EditorInterface.get_editor_main_screen()` and `set_main_screen_editor()` are deprecated; `ScriptEditor` is an `EditorDock`. `EditorContextMenuPlugin._popup_menu` → `_get_menu_options`.
+- Deprecated: `SpinBox.prefix`/`suffix` (use `format`), `Generic6DOFJoint3D` `*_motor_*/force_limit` (use `angular_drive_*/torque_limit` and `linear_drive_*/force_limit`), the Android long-press-as-right-click setting.
+- GDExtension classes can't register a member that shadows a superclass member.
+- Android Gradle project layout changed: `GodotApp.java` and `res` moved under `res://android/build/dataLib/src/main/`.
+- C# source breaks: `DisplayServer.orientation_changed` passes a `SensorOrientation`; `AnimationNodeBlendSpace2D.Triangles` was removed.
+- One main thread only (LibGodot embedders).
+
+## 4.7 (4.7.2, Aug 2026)
 **Use**
 - `AreaLight3D`: a rectangular area light (`area_size`, `area_texture`, `area_normalize_energy`) for screens, windows and neon tubes. Shadows use PCSS. Mobile has an approximate penumbra and Compatibility has no area-light shadows. It costs more GPU time than omni and spot lights.
 - HDR output on Windows, macOS, iOS, visionOS and Linux Wayland: `Window.hdr_output_requested`, `DisplayServer.window_is_hdr_output_supported()`.
@@ -63,7 +96,7 @@ Sources: a diff of the 4.4, 4.5 and 4.7.2 `extension_api.json` files, the offici
 - `SceneTree.scene_changed` signal; `Node.get_orphan_node_ids()`.
 
 **Breaking / behavior**
-- C# Android export needs .NET 9 (the csproj generated by 4.7 adds a `net9.0` condition for Android).
+- C# Android export needs .NET 9 on 4.5–4.7 (their csproj adds a `net9.0` condition for Android). 4.8 uses `net10.0` everywhere.
 - `Node.get_rpc_config` was renamed `get_node_rpc_config`.
 - `TileMapLayer.get_coords_for_body_rid()` behaves differently because of chunking. Set `physics_quadrant_size = 1` to get the old behavior.
 - Navigation region updates are asynchronous by default.

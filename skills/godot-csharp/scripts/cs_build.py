@@ -4,7 +4,7 @@
 Usage:
   python cs_build.py [--project DIR] [--config Debug|ExportDebug|ExportRelease] [--warnings]
   python cs_build.py --init [--project DIR]    create <Assembly>.csproj + .sln exactly like the
-                                               Godot 4.7 editor (Sdk version = your engine version)
+                                               Godot editor (Sdk version = your engine version)
   python cs_build.py --doctor [--project DIR]  check dotnet SDK, csproj Sdk vs engine version, TFM
 Build output lands in .godot/mono/temp/bin/<config>; the running editor/game picks it up.
 Output: {"ok", "errors": [{"file","line","col","code","msg"}], "warning_count", "seconds"}
@@ -39,13 +39,32 @@ def sdks(dn):
     return [ln.split()[0] for ln in out.splitlines() if ln.strip()]
 
 
+def min_tfm(ver):
+    """Lowest .NET the engine's Godot.NET.Sdk accepts: 10 since Godot 4.8, 8 for 4.4-4.7."""
+    mm = tuple(int(x) for x in re.findall(r"\d+", ver or "")[:2])
+    return 10 if not mm or mm >= (4, 8) else 8
+
+
+def sdk_key(v):
+    """Comparable form of a Godot.NET.Sdk version: 4.8 == 4.8.0, 4.8.0-beta.1 != 4.8.0."""
+    m = re.match(r"(\d+)\.(\d+)(?:\.(\d+))?(.*)", v or "")
+    return (int(m.group(1)), int(m.group(2)), int(m.group(3) or 0), m.group(4)) if m else (v,)
+
+
 def engine_version():
+    """Godot.NET.Sdk version of the installed engine, e.g. 4.8.0 or 4.8.1-rc.2 (None without an engine)."""
     exe = find_godot()
-    m = re.match(r"(\d+\.\d+(?:\.\d+)?)\.(\w+)", version(exe) if exe else "")
+    if not exe:
+        return None
+    # the .NET editor ships its own NuGet packages: their file name is the exact Sdk version
+    pkgs = sorted((pathlib.Path(exe).parent / "GodotSharp" / "Tools" / "nupkgs").glob("Godot.NET.Sdk.*.nupkg"))
+    if pkgs:
+        return pkgs[-1].name[len("Godot.NET.Sdk."):-len(".nupkg")]
+    m = re.match(r"(\d+)\.(\d+)(?:\.(\d+))?\.([a-z]+)(\d*)", version(exe))
     if not m:
         return None
-    v = m.group(1) if m.group(2) == "stable" else f"{m.group(1)}-{m.group(2)}"
-    return v[:-2] if v.endswith(".0") and v.count(".") == 2 else v
+    v = f"{m.group(1)}.{m.group(2)}.{m.group(3) or 0}"
+    return v if m.group(4) == "stable" else f"{v}-{m.group(4)}" + (f".{m.group(5)}" if m.group(5) else "")
 
 
 def assembly_name(root):
@@ -63,9 +82,10 @@ def init(root):
     csproj, sln = root / f"{name}.csproj", root / f"{name}.sln"
     if csproj.exists():
         emit({"ok": False, "error": f"{csproj.name} already exists"}, 1)
+    tfm = min_tfm(ver)  # the editor template: net10.0 since 4.8; 4.5-4.7 used net8.0 with net9.0 for Android
     csproj.write_text(
-        f'<Project Sdk="Godot.NET.Sdk/{ver}">\n  <PropertyGroup>\n    <TargetFramework>net8.0</TargetFramework>\n'
-        "    <TargetFramework Condition=\" '$(GodotTargetPlatform)' == 'android' \">net9.0</TargetFramework>\n"
+        f'<Project Sdk="Godot.NET.Sdk/{ver}">\n  <PropertyGroup>\n    <TargetFramework>net{tfm}.0</TargetFramework>\n'
+        f"    <TargetFramework Condition=\" '$(GodotTargetPlatform)' == 'android' \">net{max(tfm, 9)}.0</TargetFramework>\n"
         "    <EnableDynamicLoading>true</EnableDynamicLoading>\n  </PropertyGroup>\n</Project>", "utf-8")
     if not sln.exists():
         g = str(uuid.uuid4()).upper()
@@ -88,10 +108,11 @@ def init(root):
 
 def doctor(root, dn):
     res = {"ok": True, "dotnet": dn, "sdks": sdks(dn) if dn else [], "engine": engine_version(), "issues": []}
+    need = min_tfm(res["engine"])
     if not dn or not res["sdks"]:
-        res["issues"].append("no .NET SDK: install .NET 8+ SDK (https://dotnet.microsoft.com/download)")
-    elif max(int(s.split(".")[0]) for s in res["sdks"]) < 8:
-        res["issues"].append("Godot 4.7 needs .NET SDK 8 or newer")
+        res["issues"].append(f"no .NET SDK: install the .NET {need}+ SDK (https://dotnet.microsoft.com/download)")
+    elif max(int(s.split(".")[0]) for s in res["sdks"]) < need:
+        res["issues"].append(f"this Godot needs .NET SDK {need} or newer (found {', '.join(res['sdks'])})")
     projs = sorted(root.glob("*.csproj"))
     if not projs:
         res["issues"].append("no .csproj: run cs_build.py --init")
@@ -100,10 +121,11 @@ def doctor(root, dn):
         sdk = (re.search(r'Sdk="Godot\.NET\.Sdk/([^"]+)"', txt) or [None, None])[1]
         tfm = re.findall(r"<TargetFrameworks?[^>]*>([^<]+)<", txt)
         res.update({"csproj": projs[0].name, "sdk_version": sdk, "tfm": tfm})
-        if sdk and res["engine"] and sdk != res["engine"]:
+        if sdk and res["engine"] and sdk_key(sdk) != sdk_key(res["engine"]):
             res["issues"].append(f"csproj Godot.NET.Sdk/{sdk} != engine {res['engine']}: update the Sdk attribute")
-        if tfm and not any(re.match(r"net(8|9|1\d)\.", t) for t in tfm):
-            res["issues"].append(f"TargetFramework {tfm} too old: use net8.0+")
+        nets = [int(n) for t in tfm for n in re.findall(r"net(\d+)\.", t)]
+        if tfm and (not nets or min(nets) < need):
+            res["issues"].append(f"TargetFramework {tfm} too old: use net{need}.0+")
     res["ok"] = not res["issues"]
     emit(res)
     return 0 if res["ok"] else 1
@@ -121,7 +143,7 @@ def main(argv):
     if "--doctor" in argv:
         return doctor(root, dn)
     if not dn:
-        emit({"ok": False, "error": "dotnet not found: install the .NET 8+ SDK"}, 2)
+        emit({"ok": False, "error": "dotnet not found: install the .NET SDK (10+ for Godot 4.8, 8+ for 4.4-4.7)"}, 2)
     projs = sorted(root.glob("*.csproj"))
     if not projs:
         emit({"ok": False, "error": "no .csproj in project root (run --init)"}, 2)

@@ -40,7 +40,30 @@ def test_migrate_scan_godot3_project():
     assert any("CharacterBody3D" in c for c in d["changes"]), d["changes"]
 
 
-def test_migrate_scan_clean_on_47_code():
+def test_migrate_scan_47_project():
+    p = TMP / f"g47_{time.time_ns()}"
+    (p / "scripts").mkdir(parents=True)
+    (p / "project.godot").write_text(
+        'config_version=5\n\n[application]\nconfig/features=PackedStringArray("4.7", "C#")\n\n'
+        "[input_devices]\n\npointing/android/enable_long_press_as_right_click=true\n", "utf-8")
+    (p / "Old.csproj").write_text(
+        '<Project Sdk="Godot.NET.Sdk/4.7.2">\n  <PropertyGroup>\n    <TargetFramework>net8.0</TargetFramework>\n'
+        "  </PropertyGroup>\n</Project>\n", "utf-8")
+    (p / "scripts" / "probe.gd").write_text(
+        "extends Node3D\n\n\nfunc _enter_world() -> void:\n\tpass\n\n\n"
+        "func pack(img: Image) -> void:\n\timg.compress(Image.COMPRESS_ASTC, Image.COMPRESS_SOURCE_GENERIC, Image.ASTC_FORMAT_4x4)\n\n\n"
+        "func ui_toggle(spin_box: SpinBox) -> void:\n\tspin_box.suffix = \"px\"\n\tprint(InputMap.has_action(&\"ui_toggle_fullscreen\"))\n", "utf-8")
+    (p / "scripts" / "plugin.gd").write_text(
+        "@tool\nextends EditorPlugin\n\n\nfunc _has_main_screen() -> bool:\n\treturn true\n", "utf-8")
+    r = script("godot-migration", "migrate_scan", p)
+    assert not r["ok"] and r["project"] == {"config_version": 5, "godot": "4.7", "csharp": True}, r
+    for rule in ("world-callbacks-removed", "image-compress-astc", "spinbox-prefix-suffix", "main-screen-plugin",
+                 "csproj-sdk-old", "csproj-tfm-old", "long-press-right-click"):
+        assert rule in r["by_rule"], (rule, r["by_rule"])
+    assert "custom-fullscreen-toggle" not in r["by_rule"], "the built-in action name must not be flagged"
+
+
+def test_migrate_scan_clean_on_48_code():
     p = fixture("gd_project")
     (p / "snips").mkdir()
     ext = {"gdscript": ".gd", "csharp": ".cs", "gdshader": ".gdshader"}
@@ -82,10 +105,10 @@ def test_serve_web_check_and_headers():
     (d / "index.html").write_text("<script>const GODOT_THREADS_ENABLED = true;</script>", "utf-8")
     (d / "index.wasm").write_bytes(b"\0asm" + b"\0" * 1024)
     (d / "index.pck").write_bytes(b"GDPC")
-    r = script("godot-mobile-web", "serve_web", d, "--check")
+    r = script("godot-export-platforms", "serve_web", d, "--check")
     assert r["ok"] and r["threads"] is True and any("COOP" in w for w in r["warnings"]), r
     port = 18060 + time.time_ns() % 500
-    proc = subprocess.Popen([sys.executable, str(SKILLS / "godot-mobile-web" / "scripts" / "serve_web.py"), str(d),
+    proc = subprocess.Popen([sys.executable, str(SKILLS / "godot-export-platforms" / "scripts" / "serve_web.py"), str(d),
                              "--port", str(port), "--seconds", "10"], stdout=subprocess.PIPE, text=True)
     try:
         assert json.loads(proc.stdout.readline())["url"].endswith("/index.html")

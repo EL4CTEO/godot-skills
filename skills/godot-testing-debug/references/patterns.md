@@ -1,4 +1,4 @@
-# Testing and debugging patterns (compiled by the test suite, GdUnit4 6.2.2 / gdUnit4Net 5.1)
+# Testing and debugging patterns (compiled by the test suite, GdUnit4 6.2.3 / gdUnit4Net 5.1)
 
 ## Unit tests: values, signals, errors, parameterized
 ```gdscript

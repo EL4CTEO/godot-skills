@@ -12,7 +12,7 @@ import shutil
 import subprocess
 import sys
 
-TARGET = (4, 7)  # skills are written for Godot 4.7.x
+TARGET = (4, 8)  # skills are written for Godot 4.8.x
 ERR_RE = re.compile(r"^(SCRIPT ERROR|ERROR|WARNING|USER ERROR|USER WARNING|SCRIPT WARNING):\s*(.*)$")
 AT_RE = re.compile(r"^\s+at:\s*(.*?)\s*\((.*?):(\d+)\)\s*$")
 
@@ -76,7 +76,7 @@ def find_godot():
 def godot_or_exit():
     exe = find_godot()
     if not exe:
-        emit({"ok": False, "error": "Godot not found; set GODOT_EXE to the Godot 4.7 (.NET) executable"}, 2)
+        emit({"ok": False, "error": "Godot not found; set GODOT_EXE to the Godot 4.8 executable (the .NET build for C# projects)"}, 2)
     return exe
 
 

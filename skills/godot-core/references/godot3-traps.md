@@ -1,9 +1,9 @@
-# Stale-knowledge traps (Godot 3 / early 4.x → 4.7)
+# Stale-knowledge traps (Godot 3 / early 4.x → 4.8)
 
-Every name on the right exists in 4.7.2. Confirm anything not listed here with `api_lookup.py`. C# names are the PascalCase forms (`move_and_slide` → `MoveAndSlide`), with a few renames: `Object`→`GodotObject`, `Thread`→`GodotThread`, `Array`→`Godot.Collections.Array`, and acronyms (`GPUParticles2D`→`GpuParticles2D`, `HTTPRequest`→`HttpRequest`).
+Every name on the right exists in 4.8. Confirm anything not listed here with `api_lookup.py`. C# names are the PascalCase forms (`move_and_slide` → `MoveAndSlide`), with a few renames: `Object`→`GodotObject`, `Thread`→`GodotThread`, `Array`→`Godot.Collections.Array`, and acronyms (`GPUParticles2D`→`GpuParticles2D`, `HTTPRequest`→`HttpRequest`).
 
 ## Syntax (GDScript)
-| Old | 4.7 |
+| Old | 4.8 |
 |---|---|
 | `export var x = 1`, `onready var`, `tool` | `@export var x := 1`, `@onready var`, `@tool` |
 | `setget set_x, get_x` | `var x: int: set = set_x, get = get_x` or an inline `set(v):` block |
@@ -22,7 +22,7 @@ Every name on the right exists in 4.7.2. Confirm anything not listed here with `
 | `Engine.editor_hint` | `Engine.is_editor_hint()` |
 
 ## Nodes and classes
-| Old | 4.7 |
+| Old | 4.8 |
 |---|---|
 | `KinematicBody(2D)` + `move_and_slide(vel, up)` | `CharacterBody3D/2D`: set `velocity` and `up_direction`, then call `move_and_slide()` with no arguments |
 | `Spatial`, `Position3D/2D`, `Listener` | `Node3D`, `Marker3D/2D`, `AudioListener3D` |
@@ -46,7 +46,7 @@ Every name on the right exists in 4.7.2. Confirm anything not listed here with `
 | `is_network_master()` | `is_multiplayer_authority()` |
 
 ## Members and APIs
-| Old | 4.7 |
+| Old | 4.8 |
 |---|---|
 | `translation` (Spatial), `rect_position`, `rect_min_size`, `margin_*` | `position`, `position`, `custom_minimum_size`, `offset_*` |
 | `update()` on CanvasItem | `queue_redraw()` |
@@ -71,3 +71,11 @@ Every name on the right exists in 4.7.2. Confirm anything not listed here with `
 - `RichTextLabel.add_image(..., width_in_percent)` became a `width_unit: ImageUnit` argument (4.7).
 - In 4.7, a GDScript override of a method with a typed return must itself return on every path (`return null` where needed).
 - In 4.7, keyboard and mouse events report `InputEvent.DEVICE_ID_KEYBOARD`/`DEVICE_ID_MOUSE` instead of `0`.
+- C# projects need `net10.0` and `Godot.NET.Sdk/4.8.0` (4.8). A csproj with `net8.0` no longer builds.
+- `Node3D._enter_world`/`_exit_world` were removed (4.8). Use `NOTIFICATION_ENTER_WORLD`/`NOTIFICATION_EXIT_WORLD` in `_notification`.
+- `Image.compress(mode, source, astc_format)`: the third argument is an `Image.CompressProfile` (4.8).
+- `ClassDB.can_instantiate("MyScriptClass")` is false for `class_name` scripts (4.8). Use `ProjectSettings.get_global_class_list()`.
+- Editor main screens: `_has_main_screen()` + `get_editor_main_screen()` are deprecated (4.8). Add an `EditorDock` with `default_slot = EditorDock.DOCK_SLOT_MAIN_SCREEN`.
+- `SpinBox.prefix`/`suffix` are deprecated (4.8): `spin.format = "%d px"`.
+- Don't write your own Alt+Enter fullscreen toggle: 4.8 has one (action `ui_toggle_fullscreen`).
+- `"""docstring"""` at the top of a function is not a comment: 4.8 warns about the standalone expression. Use `##` doc comments.

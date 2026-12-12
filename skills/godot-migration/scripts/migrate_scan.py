@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Scan a Godot project for Godot 3 / older 4.x code that needs changes for 4.7 (static, no engine needed).
+"""Scan a Godot project for Godot 3 / older 4.x code that needs changes for 4.8 (static, no engine needed).
 
 Usage:
   python migrate_scan.py [DIR] [--limit N] [--rule NAME]
@@ -10,7 +10,7 @@ Usage:
       or with --apply the real --convert-3to4, which rewrites files in place with NO backup:
       commit first.
 Output: {"ok", "project": {"config_version", "godot", "csharp"}, "count", "by_rule", "findings": [{file, line, rule, fix}]}
-ok is false when any "error" severity finding exists (code that will not compile or run on 4.7).
+ok is false when any "error" severity finding exists (code that will not compile or run on 4.8).
 """
 import os
 import pathlib
@@ -22,7 +22,7 @@ from _godotx import emit, project_or_exit, run  # noqa: E402
 
 # Type positions only (extends X, is X, as X, : X, new X, <X>, X.new()), so node names and variables don't match.
 TYPE_CTX = r"(?:\bextends\s+|\bis\s+|\bas\s+|:\s*|\bnew\s+|<|^\s*)(?=\w+(?:\.new\(|[\s>,)\]{;=]|$))"
-# (rule, severity, file kinds, regex, fix). Severity: error = won't work in 4.7, warn = behavior change, info = review.
+# (rule, severity, file kinds, regex, fix). Severity: error = won't work in 4.8, warn = behavior change, info = review.
 GD, CS, SH, SC, PJ, CP = "gd", "cs", "shader", "scene", "project", "csproj"
 RULES = [
     # GDScript syntax (Godot 3)
@@ -54,12 +54,12 @@ RULES = [
     ("gd3-class-renames", "error", {GD, CS}, TYPE_CTX + r"(KinematicBody2D|KinematicBody|Spatial|Position2D|Position3D|VisibilityNotifier2D|VisibilityNotifier|ViewportContainer|GIProbe|BakedLightmap|ImmediateGeometry|ARVROrigin|ARVRCamera|ARVRServer|NetworkedMultiplayerENet|StreamTexture|YSort|Listener|ToolButton|Navigation|NavigationMeshInstance)\b|\b(VisualServer|Physics2DServer|ARVRServer)\.", "4.x names: CharacterBody2D/3D, Node3D, Marker2D/3D, VisibleOnScreenNotifier2D/3D, SubViewportContainer, VoxelGI, LightmapGI, ImmediateMesh, XROrigin3D, RenderingServer, PhysicsServer2D, XRServer, ENetMultiplayerPeer, CompressedTexture2D, y_sort_enabled, AudioListener3D, Button (flat), NavigationRegion3D"),
     ("gd3-3d-suffix", "error", {GD, CS}, TYPE_CTX + r"(MeshInstance|Camera|RayCast|Area|RigidBody|StaticBody|CollisionShape|Particles|CPUParticles|Skeleton|BoneAttachment|SpringArm|PathFollow|DirectionalLight|OmniLight|SpotLight)\b(?!2D|3D)", "add the 3D suffix (MeshInstance3D, Camera3D, Area3D, ...) and use GPUParticles3D"),
     ("gd3-sprite-light", "error", {GD, CS}, TYPE_CTX + r"(Sprite|AnimatedSprite|Light2D)\b(?!2D|3D)", "Sprite2D, AnimatedSprite2D, PointLight2D"),
-    ("gd3-scene-types", "error", {SC}, r'type="(KinematicBody2D|KinematicBody|Spatial|Position2D|Position3D|Sprite|AnimatedSprite|Light2D|MeshInstance|Camera|RayCast|Area|RigidBody|StaticBody|CollisionShape|Particles|CPUParticles|Skeleton|Path|PathFollow|DirectionalLight|OmniLight|SpotLight|YSort|ViewportContainer|Navigation|NavigationMeshInstance|VisibilityNotifier|VisibilityNotifier2D|GIProbe|BakedLightmap|Listener)"', "Godot 3 node type in a scene: open in the 4.7 editor (or --convert-3to4) so types are renamed"),
+    ("gd3-scene-types", "error", {SC}, r'type="(KinematicBody2D|KinematicBody|Spatial|Position2D|Position3D|Sprite|AnimatedSprite|Light2D|MeshInstance|Camera|RayCast|Area|RigidBody|StaticBody|CollisionShape|Particles|CPUParticles|Skeleton|Path|PathFollow|DirectionalLight|OmniLight|SpotLight|YSort|ViewportContainer|Navigation|NavigationMeshInstance|VisibilityNotifier|VisibilityNotifier2D|GIProbe|BakedLightmap|Listener)"', "Godot 3 node type in a scene: open in the 4.8 editor (or --convert-3to4) so types are renamed"),
     # Deprecated in 4.x
     ("tilemap-deprecated", "warn", {GD, CS, SC}, r"\bTileMap\b(?!Layer|Pattern)", "one TileMapLayer per layer (TileMap bottom panel: extract layers as TileMapLayer nodes)"),
     ("parallax-deprecated", "warn", {GD, CS, SC}, r"\b(ParallaxBackground|ParallaxLayer)\b", "Parallax2D"),
     ("skeleton-ik-deprecated", "warn", {GD, CS, SC}, r"\bSkeletonIK3D\b", "IK framework (4.6+): TwoBoneIK3D, FABRIK3D, CCDIK3D, SplineIK3D"),
-    # 4.x -> 4.7 behavior changes
+    # 4.x -> 4.8 behavior changes
     ("rpc-config-rename", "error", {GD, CS}, r"\b(get_rpc_config|GetRpcConfig)\b", "get_node_rpc_config (4.5)"),
     ("duplicate-deep", "info", {GD}, r"\.duplicate\(\s*true\s*\)", "4.5+: duplicate(true) no longer copies external sub-resources; use duplicate_deep() if you need that"),
     ("get-as-text-arg", "error", {GD, CS}, r"\b(get_as_text|GetAsText)\(\s*(true|false)", "FileAccess.get_as_text() lost its skip_cr argument (4.6)"),
@@ -68,6 +68,17 @@ RULES = [
     ("tcp-moved", "info", {CS}, r"\b(StreamPeerTcp|TcpServer)\b", "4.6 moved poll/get_status/is_connection_available to StreamPeerSocket/SocketServer: rebuild C#"),
     ("cs-animation-length", "warn", {CS}, r"\bfloat\s+\w+\s*=\s*\w+\.Length\b", "4.7: Animation.Length is double"),
     ("cs-current-animation", "warn", {CS}, r"\.(CurrentAnimation|AssignedAnimation|Autoplay)\s*==\s*\"", "4.6: these are StringName in C#; compare with new StringName(...) or .ToString()"),
+    # 4.7 -> 4.8
+    ("world-callbacks-removed", "error", {GD, CS}, r"\bfunc\s+_(enter|exit)_world\s*\(|\bvoid\s+_(Enter|Exit)World\s*\(", "4.8 removed Node3D._enter_world/_exit_world: handle NOTIFICATION_ENTER_WORLD / NOTIFICATION_EXIT_WORLD in _notification"),
+    ("image-compress-astc", "error", {GD}, r"\.compress(_from_channels)?\([^)]*\bASTC_FORMAT_", "4.8: the third argument is a profile: Image.COMPRESS_PROFILE_AUTOMATIC / MAX_QUALITY / COMPRESSED / MAX_COMPRESSION"),
+    ("blendspace-triangles", "warn", {CS}, r"BlendSpace2D\b.*\.Triangles\b|\.Triangles\s*=", "4.8 removed AnimationNodeBlendSpace2D.Triangles from C#: use AddTriangle/RemoveTriangle/GetTrianglePoint"),
+    ("main-screen-plugin", "warn", {GD, CS}, r"\b(_has_main_screen|_HasMainScreen|get_editor_main_screen|GetEditorMainScreen|set_main_screen_editor|SetMainScreenEditor)\b", "4.8: main screens are docks: add_dock() an EditorDock with default_slot = EditorDock.DOCK_SLOT_MAIN_SCREEN; switch with EditorInterface.get_dock_by_name(name).make_visible()"),
+    ("editor-virtuals-renamed", "info", {GD, CS}, r"\bfunc\s+_(popup_menu|update_layout)\s*\(|\bvoid\s+_(PopupMenu|UpdateLayout)\s*\(", "4.8 deprecations: EditorContextMenuPlugin._popup_menu -> _get_menu_options(data); EditorDock._update_layout -> _update_layout_and_slot(layout, slot)"),
+    ("can-instantiate-global-class", "info", {GD, CS}, r"\bClassDB\.(can_instantiate|CanInstantiate)\(", "4.8: false for script classes (class_name / [GlobalClass]); look those up in ProjectSettings.get_global_class_list()"),
+    ("spinbox-prefix-suffix", "info", {GD, CS}, r"\b\w*[sS]pin\w*\.(prefix|suffix|Prefix|Suffix)\b", "4.8 deprecated SpinBox.prefix/suffix: use format (\"%d px\") and plural_format"),
+    ("custom-fullscreen-toggle", "info", {GD, CS}, r"\b(toggle_fullscreen|ToggleFullscreen)\b", "4.8 toggles fullscreen itself on Alt+Enter (action ui_toggle_fullscreen): drop your own toggle or turn off display/window/size/enable_toggle_fullscreen_shortcut"),
+    ("triple-quote-comment", "info", {GD}, r"^\s*(\"\"\"|\'\'\')\s*\w[^=]*$", "4.8 reports triple-quoted strings used as comments (standalone_expression warning): use # or ## comments"),
+    ("long-press-right-click", "info", {PJ}, r"^pointing/android/enable_long_press_as_right_click=true", "deprecated in 4.8: read InputEventScreenTouch.long_press instead"),
     # C# Godot 3 -> 4
     ("cs3-godot-object", "error", {CS}, r"\bGodot\.Object\b|:\s*Object\b|\bReference\b(?=\s*[{,]|\s*$)", "GodotObject / RefCounted"),
     ("cs3-not-partial", "error", {CS}, r"^\s*(public\s+)?(sealed\s+)?class\s+\w+\s*:\s*(Node|Node2D|Node3D|Control|Resource|CharacterBody\w*|RigidBody\w*|Area\w*|Sprite2D|GodotObject|RefCounted)\b", "Godot classes must be 'partial' (public partial class X : Node)"),
@@ -83,13 +94,14 @@ RULES = [
     ("shader3-alpha-scissor", "error", {SH}, r"\bALPHA_SCISSOR\b(?!_)", "ALPHA_SCISSOR_THRESHOLD"),
     ("shader3-render-mode", "error", {SH}, r"\b(depth_draw_alpha_prepass|vertex_lighting|async_visible|async_hidden)\b", "depth_prepass_alpha; per-vertex lighting is a project setting; async modes were removed"),
     # Files
-    ("scene-format-2", "error", {SC}, r"^\[gd_(scene|resource)\b[^\]]*\bformat=2\b", "Godot 3 file: open the project in the 4.7 editor or run --convert-3to4"),
-    ("csproj-sdk-old", "warn", {CP}, r"Godot\.NET\.Sdk/(3\.|4\.[0-6]\b)", "Sdk=\"Godot.NET.Sdk/4.7.2\" and TargetFramework net8.0 (Android export also needs net9.0)"),
-    ("csproj-godot3", "error", {CP}, r"Godot\.NET\.Sdk/3\.|<Reference Include=\"GodotSharp\"", "Godot 3 C# project: regenerate the csproj from the 4.7 editor (Project > Tools > C# > Create C# solution)"),
+    ("scene-format-2", "error", {SC}, r"^\[gd_(scene|resource)\b[^\]]*\bformat=2\b", "Godot 3 file: open the project in the 4.8 editor or run --convert-3to4"),
+    ("csproj-sdk-old", "warn", {CP}, r"Godot\.NET\.Sdk/(3\.|4\.[0-7]\b)", "Sdk=\"Godot.NET.Sdk/4.8.0\" (match your engine) and TargetFramework net10.0; cs_build.py --doctor checks both"),
+    ("csproj-tfm-old", "error", {CP}, r"<TargetFramework\b[^>]*>\s*net[5-9]\.0\b", "Godot 4.8 needs net10.0 or newer (and the .NET 10 SDK); opening the project in the 4.8 editor offers the upgrade"),
+    ("csproj-godot3", "error", {CP}, r"Godot\.NET\.Sdk/3\.|<Reference Include=\"GodotSharp\"", "Godot 3 C# project: regenerate the csproj from the 4.8 editor (Project > Tools > C# > Create C# solution)"),
 ]
-KIND = {".gd": GD, ".cs": CS, ".gdshader": SH, ".shader": SH, ".tscn": SC, ".tres": SC, ".csproj": CP}
+KIND = {".gd": GD, ".cs": CS, ".gdshader": SH, ".shader": SH, ".tscn": SC, ".tres": SC, ".csproj": CP, ".godot": PJ}
 COMPILED = [(n, s, k, re.compile(rx), fix) for n, s, k, rx, fix in RULES]
-COMMENT = {GD: "#", CS: "//", SH: "//", SC: ";", CP: "<!--"}
+COMMENT = {GD: "#", CS: "//", SH: "//", SC: ";", CP: "<!--", PJ: ";"}
 
 
 def project_facts(root):

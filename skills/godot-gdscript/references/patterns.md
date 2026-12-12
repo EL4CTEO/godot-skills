@@ -1,4 +1,4 @@
-# GDScript patterns (each block is a complete script, compiled by the test suite on 4.7)
+# GDScript patterns (each block is a complete script, compiled by the test suite on 4.8)
 
 ## Typed component with signals, setter, exports and doc comments
 ```gdscript

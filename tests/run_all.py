@@ -1,7 +1,7 @@
 """Test runner: discovers tests/test_*.py and runs each test_* function (no pytest needed).
 
 Usage: python tests/run_all.py [name-filter]   (or: python tools/run_tests.py [name-filter])
-Tests drive the real Godot 4.7 engine through the skill scripts. GODOT_EXE overrides discovery.
+Tests drive the real Godot 4.8 engine through the skill scripts. GODOT_EXE overrides discovery.
 """
 import importlib.util
 import json
@@ -21,7 +21,7 @@ ROOT = HERE.parent
 SKILLS = ROOT / "skills"
 FIXTURES = HERE / "fixtures"
 TMP = pathlib.Path(tempfile.mkdtemp(prefix="gas_tests_"))
-GDUNIT_VERSION = "6.2.2"
+GDUNIT_VERSION = "6.2.3"
 sys.path.insert(0, str(SKILLS / "godot-core" / "scripts"))
 import _godotx  # noqa: E402
 

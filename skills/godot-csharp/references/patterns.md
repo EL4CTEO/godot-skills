@@ -1,4 +1,4 @@
-# C# patterns for Godot 4.7 (each block is a full file, built by the test suite)
+# C# patterns for Godot 4.8 (each block is a full file, built by the test suite on .NET 10)
 
 ## Character controller: cached StringNames, exports, signals, struct `with`
 ```csharp
@@ -61,6 +61,12 @@ public partial class ItemData : Resource
     [Export(PropertyHint.Range, "1,999")] public int MaxStack { get; set; } = 99;
     [Export] public Dictionary<string, float> Stats { get; set; } = new();
     [Export] public Array<ItemData> Ingredients { get; set; } = new();
+
+    // 4.8: stays on the C# side. Godot doesn't register it, so GDScript and the inspector can't see it.
+    [IgnoreMember] public int SellPrice => MaxStack * 10;
+
+    [IgnoreMember]
+    public float StatOr(string key, float fallback) => Stats.TryGetValue(key, out float v) ? v : fallback;
 }
 ```
 

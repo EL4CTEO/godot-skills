@@ -1,13 +1,13 @@
-# GitHub Actions for Godot 4.7 (.NET or standard)
+# GitHub Actions for Godot 4.8 (.NET or standard)
 
-Asset names and template folders match the 4.7.2 release. Set `MONO` to `""` for the standard editor or `"_mono"` for .NET.
+Asset names and template folders match the 4.8 release (a patch release is `4.8.1`: the same patterns apply). Set `MONO` to `""` for the standard editor or `"_mono"` for .NET.
 
 ```yaml
 name: build
 on: [push, pull_request]
 
 env:
-  GODOT_VERSION: "4.7.2"
+  GODOT_VERSION: "4.8"
   MONO: "_mono"                      # "" for the standard (non-.NET) editor
   TEMPLATE_DIR_SUFFIX: ".mono"       # "" for standard
 
@@ -19,7 +19,7 @@ jobs:
         with: { lfs: true }
 
       - uses: actions/setup-dotnet@v4          # only for C# projects
-        with: { dotnet-version: "8.0.x" }
+        with: { dotnet-version: "10.0.x" }   # Godot 4.8 needs .NET 10
 
       - name: Cache Godot + templates
         id: cache
@@ -64,8 +64,8 @@ jobs:
           GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           mkdir -p build/linux build/windows
-          python3 .agents/skills/godot-export-ci/scripts/export.py "Linux" --out build/linux/game.x86_64
-          python3 .agents/skills/godot-export-ci/scripts/export.py "Windows Desktop" --out build/windows/game.exe
+          python3 .agents/skills/godot-export-platforms/scripts/export.py "Linux" --out build/linux/game.x86_64
+          python3 .agents/skills/godot-export-platforms/scripts/export.py "Windows Desktop" --out build/windows/game.exe
 
       - uses: actions/upload-artifact@v4
         with: { name: builds, path: build/ }
@@ -75,4 +75,4 @@ Notes
 - The skill scripts are referenced from `.agents/skills/` (project-scope install via `install/install.sh --project . --agent agents`). Use plain `godot --export-release` commands if you don't vendor the skills.
 - Headless Linux runners can't render, so visual tests need a GPU runner or Xvfb plus `--rendering-driver opengl3`.
 - macOS signing and notarization need a macOS runner. iOS needs Xcode on macOS.
-- Android: install JDK 17 (`actions/setup-java`) and the Android SDK, then export `JAVA_HOME` and `ANDROID_HOME`. On a fresh runner they become the defaults of the editor settings `export/android/java_sdk_path` and `android_sdk_path` (verified in the 4.7.2 source).
+- Android: install JDK 17 (`actions/setup-java`) and the Android SDK, then export `JAVA_HOME` and `ANDROID_HOME`. On a fresh runner they become the defaults of the editor settings `export/android/java_sdk_path` and `android_sdk_path` (verified in the 4.8 source). On your own machine, Project → Setup Android Build… installs both for you.
