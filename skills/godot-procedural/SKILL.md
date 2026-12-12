@@ -1,14 +1,14 @@
 ---
 name: godot-procedural
-description: Procedural generation in Godot 4.7 - seeded RandomNumberGenerator, FastNoiseLite terrain and biomes, TileMapLayer generation (cellular automata caves, BSP and random-walk dungeons, terrains), wave function collapse, Poisson-disc scattering, weighted loot tables, SurfaceTool/ArrayMesh heightmaps plus HeightMapShape3D, threaded chunk streaming. Use for random levels, terrain or runtime meshes.
+description: Procedural generation in Godot 4.8 - seeded RandomNumberGenerator, FastNoiseLite terrain and biomes, TileMapLayer generation (cellular automata caves, BSP and random-walk dungeons, terrains), wave function collapse, Poisson-disc scattering, weighted loot tables, SurfaceTool/ArrayMesh heightmaps plus HeightMapShape3D, threaded chunk streaming. Use for random levels, terrain or runtime meshes.
 license: MIT
-compatibility: Godot 4.7+ (GDScript and C#).
+compatibility: Godot 4.8+ (GDScript and C#).
 metadata:
   author: godot-agent-skills
-  version: "1.1.1"
+  version: "2.0.0"
 ---
 
-# Procedural Generation (4.7)
+# Procedural Generation (4.8)
 
 ## Rules that save you later
 1. **Seed everything.** Use one `RandomNumberGenerator` per generator with an explicit `seed` (`rng.seed = hash("my seed")` for text seeds). Pass it down; never call global `randf()` inside generation. Show the seed in a debug overlay and save it with the game.
@@ -51,7 +51,7 @@ metadata:
 - **Fast path**: fill `PackedVector3Array`/`PackedInt32Array` yourself and call `ArrayMesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)`. It's several times faster than SurfaceTool for large meshes.
 - Edit existing meshes with `MeshDataTool`. Debug lines and gizmos: `ImmediateMesh`.
 - **Scatter** (trees, rocks, grass): Poisson-disc points → `MultiMeshInstance3D` (one draw call). Set `instance_count` after `transform_format` and `mesh`. Raycast down or sample the heightmap for Y.
-- **Modular dungeons in 3D**: generate on a 2D grid, then place GridMap items or instantiate room scenes at `Vector3(x, 0, y) * cell_size` (`godot-3d-gameplay`).
+- **Modular dungeons in 3D**: generate on a 2D grid, then place GridMap items or instantiate room scenes at `Vector3(x, 0, y) * cell_size` (`godot-3d`).
 - Large terrain with sculpting and LOD: the Terrain3D addon (`godot-addons`).
 
 ## Loot, names, encounters

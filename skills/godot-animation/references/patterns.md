@@ -4,8 +4,17 @@
 ```gdscript
 extends CharacterBody3D
 
+signal attack_finished
+
 @onready var anim_tree: AnimationTree = $AnimationTree
 @onready var playback: AnimationNodeStateMachinePlayback = anim_tree["parameters/playback"]
+
+
+func _ready() -> void:
+	# 4.8 (experimental): an observer turns one-shot events into signals. The parameter is null until set.
+	var observer := AnimationNodeObserverOneShot.new()
+	anim_tree["parameters/Attack/observer"] = observer
+	observer.finished.connect(attack_finished.emit)
 
 
 func _physics_process(_delta: float) -> void:
@@ -141,6 +150,7 @@ func _ready() -> void:
 	anim.loop_mode = Animation.LOOP_LINEAR
 	var t := anim.add_track(Animation.TYPE_VALUE)
 	anim.track_set_path(t, ^"Sprite2D:modulate")
+	anim.track_set_interpolation_type(t, Animation.INTERPOLATION_MAKIMA)  # 4.8: smooth, no overshoot
 	anim.track_insert_key(t, 0.0, Color.WHITE)
 	anim.track_insert_key(t, 0.5, Color(1, 0.4, 0.4))
 	anim.track_insert_key(t, 1.0, Color.WHITE)

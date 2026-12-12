@@ -1,14 +1,14 @@
 ---
 name: godot-architecture
-description: Structure Godot 4.7 projects that scale - feature-based folders, scene composition and components, when to use autoloads, event bus, custom Resources as data, state machines, scene switching and loading screens, save/load (safe formats), groups and dependency injection, mixed GDScript + C# projects. Use when starting a project, adding a system, or refactoring Godot code.
+description: Structure Godot 4.8 projects that scale - feature-based folders, scene composition and components, when to use autoloads, event bus, custom Resources as data, state machines, scene switching and loading screens, save/load (safe formats), groups and dependency injection, mixed GDScript + C# projects. Use when starting a project, adding a system, or refactoring Godot code.
 license: MIT
-compatibility: Godot 4.7+ (GDScript and C#).
+compatibility: Godot 4.8+ (GDScript and C#).
 metadata:
   author: godot-agent-skills
-  version: "1.1.1"
+  version: "2.0.0"
 ---
 
-# Godot architecture (4.7)
+# Godot architecture (4.8)
 
 Inspect what already exists before adding anything: `python ../godot-core/scripts/project_inspect.py` (autoloads, input map, folders, C#). Reuse existing systems rather than adding parallel ones.
 

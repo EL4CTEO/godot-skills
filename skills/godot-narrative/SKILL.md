@@ -1,14 +1,14 @@
 ---
 name: godot-narrative
-description: Dialogue, quests and story state in Godot 4.7 - choosing Dialogue Manager, Dialogic, Yarn Spinner or Ink versus custom Resource dialogue, typewriter RichTextLabel boxes, choices with gamepad focus, portraits and voice blips, conditions and flags, quest logs, barks, cutscenes with Tween.tween_await, localized and accessible dialogue. Use for NPC conversations, branching stories or visual novels.
+description: Dialogue, quests and story state in Godot 4.8 - choosing Dialogue Manager, Dialogic, Yarn Spinner or Ink versus custom Resource dialogue, typewriter RichTextLabel boxes, choices with gamepad focus, portraits and voice blips, conditions and flags, quest logs, barks, cutscenes with Tween.tween_await, localized and accessible dialogue. Use for NPC conversations, branching stories or visual novels.
 license: MIT
-compatibility: Godot 4.7+ (GDScript and C#).
+compatibility: Godot 4.8+ (GDScript and C#).
 metadata:
   author: godot-agent-skills
-  version: "1.1.1"
+  version: "2.0.0"
 ---
 
-# Narrative: Dialogue, Quests, Story State (4.7)
+# Narrative: Dialogue, Quests, Story State (4.8)
 
 ## Pick the dialogue format
 | Option | When | Notes |

@@ -87,7 +87,7 @@ def main(argv):
     res = {"ok": ok, "preset": name, "platform": pre.get("platform"), "mode": mode[2:], "out": str(out_abs),
            "bytes": out_abs.stat().st_size if out_abs.exists() else 0, "errors": msgs[:30], "seconds": round(time.time() - t0, 1)}
     if not ok and not tinfo["installed"] and mode != "--export-pack":
-        res["hint"] = f"export templates missing in {tdir}: Editor > Manage Export Templates > Download (4.7 can fetch per platform)"
+        res["hint"] = f"export templates missing in {tdir}: Editor > Manage Export Templates > Download (the editor can fetch them per platform)"
     emit(res)
     return 0 if ok else 1
 

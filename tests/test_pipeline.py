@@ -21,9 +21,9 @@ binary_format/embed_pck=false
 def test_export_list_and_pack():
     p = fixture("gd_project")
     (p / "export_presets.cfg").write_text(PRESET, "utf-8")
-    r = script("godot-export-ci", "export", "--list", cwd=p)
+    r = script("godot-export-platforms", "export", "--list", cwd=p)
     assert r["presets"][0]["name"] == "Linux" and "installed" in r["templates"]
-    r = script("godot-export-ci", "export", "Linux", "--pack", "--out", "build/game.pck", cwd=p)
+    r = script("godot-export-platforms", "export", "Linux", "--pack", "--out", "build/game.pck", cwd=p)
     assert r["ok"] and r["bytes"] > 1000, r
 
 

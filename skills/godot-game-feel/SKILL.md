@@ -1,16 +1,16 @@
 ---
 name: godot-game-feel
-description: Game feel and juice in Godot 4.7 - trauma-based screen shake (2D and 3D), hit-stop and slow motion via Engine.time_scale, hit flash shaders, squash and stretch and easing via Tweens, knockback, FOV kicks, damage numbers, randomized sound, rumble, UI juice through offset_transform, accessibility toggles, and recording trailers in Movie Maker. Use when actions feel flat or weak.
+description: Game feel and juice in Godot 4.8 - trauma-based screen shake (2D and 3D), hit-stop and slow motion via Engine.time_scale, hit flash shaders, squash and stretch and easing via Tweens, knockback, FOV kicks, damage numbers, randomized sound, rumble, UI juice through offset_transform, accessibility toggles, and recording trailers in Movie Maker. Use when actions feel flat or weak.
 license: MIT
-compatibility: Godot 4.7+ (GDScript and C#).
+compatibility: Godot 4.8+ (GDScript and C#).
 metadata:
   author: godot-agent-skills
-  version: "1.1.1"
+  version: "2.0.0"
 ---
 
-# Game Feel and Juice (4.7)
+# Game Feel and Juice (4.8)
 
-Juice is **feedback layered on a correct mechanic**: tune the controls first (`godot-2d` has coyote time, jump buffering and variable jump height; `godot-3d-gameplay` has controllers), then add feedback. Every player action should answer "did it work, and how much?" within 100 ms through several channels: motion, flash, particles, sound and rumble.
+Juice is **feedback layered on a correct mechanic**: tune the controls first (`godot-2d` has coyote time, jump buffering and variable jump height; `godot-3d` has controllers), then add feedback. Every player action should answer "did it work, and how much?" within 100 ms through several channels: motion, flash, particles, sound and rumble.
 
 ## Toolkit
 | Effect | Recipe | Typical values |
@@ -25,9 +25,10 @@ Juice is **feedback layered on a correct mechanic**: tune the controls first (`g
 | Camera lookahead | offset the camera toward velocity or aim direction, smoothed | 10–20 % of the screen |
 | Damage numbers | a `Label` that tweens up, fades and scales; color by damage type; crits bigger | 0.6–0.8 s |
 | Particles | one-shot `GPUParticles2D/3D` (`one_shot`, `explosiveness = 1`), `restart()` per hit; spawn a pooled copy, don't reuse one for overlapping hits (`godot-shaders-vfx`) | 8–30 particles |
+| Trails (3D) | a `Trail3D` child on the blade tip, the wheels or the dashing character; toggle `emitting` from the animation (4.8, every renderer; `godot-shaders-vfx`) | lifetime 0.2–0.4 s |
 | Sound | `AudioStreamRandomizer` (`random_pitch` 1.05–1.15, several samples) so repeats don't sound robotic; layer a low thump with a crisp click (`godot-audio`) | |
 | Rumble | `Input.start_joy_vibration(device, weak, strong, seconds)`; phones: `Input.vibrate_handheld(ms, amplitude)` | 0.1–0.2 s |
-| UI juice | tween `Control.offset_transform_scale`/`_rotation` (4.7): a visual-only transform that containers don't override. Center it with `offset_transform_pivot_ratio = Vector2(0.5, 0.5)` | press 0.92, hover 1.05 |
+| UI juice | tween `Control.offset_transform_scale`/`_rotation` (4.7): a visual-only transform that containers don't override. Center it with `offset_transform_pivot_ratio = Vector2(0.5, 0.5)`. Click and hover sounds come from theme sound items (4.8, `godot-ui`) | press 0.92, hover 1.05 |
 
 ## Tween cheat sheet
 - `create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)` overshoots (pop-in). `TRANS_ELASTIC` wobbles, `TRANS_QUAD/CUBIC` are smooth, `TRANS_EXPO` is snappy, `TRANS_BOUNCE` is for landing.

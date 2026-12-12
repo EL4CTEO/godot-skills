@@ -1,8 +1,8 @@
 # Porting patterns (compiled by the tests)
 
-## Godot 3 GDScript → 4.7 (before/after)
+## Godot 3 GDScript → 4.8 (before/after)
 ```gdscript
-# snippet: skip  (Godot 3 code, shown for comparison; it does not compile on 4.7)
+# snippet: skip  (Godot 3 code, shown for comparison; it does not compile on 4.8)
 extends KinematicBody
 signal died
 export(int) var max_health = 100 setget set_max_health
@@ -54,7 +54,7 @@ func _on_hit(_area: Area3D, _damage: int) -> void:
 	died.emit()
 ```
 
-## Godot 3 C# → 4.7 C#
+## Godot 3 C# → 4.8 C#
 ```csharp
 // snippet: skip  (Godot 3 C#, shown for comparison)
 public class Enemy : KinematicBody
@@ -204,4 +204,4 @@ public partial class Spawner : Node3D
 3. `run_godot.py smoke` on the main scene and on every level scene shows no errors.
 4. The unit tests pass (`test_run.py`).
 5. Manual pass in the editor: lighting/post-processing, physics feel (jump height, slopes), UI scaling (stretch mode), audio buses, input on gamepad.
-6. Upgrade Project Files, commit `*.uid`, re-export every platform with 4.7.2 templates.
+6. Upgrade Project Files, commit `*.uid`, re-export every platform with 4.8 templates.

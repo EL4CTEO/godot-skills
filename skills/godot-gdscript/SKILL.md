@@ -1,14 +1,14 @@
 ---
 name: godot-gdscript
-description: Write correct, statically typed GDScript for Godot 4.7 - script layout, typing (typed arrays and dictionaries), signals and await, setters, @export annotations, @abstract and variadic functions, lambdas, match, static members, error fixes, plus a real-engine compile check of all .gd files. Use when writing, reviewing or fixing any .gd file.
+description: Write correct, statically typed GDScript for Godot 4.8 - script layout, typing (typed arrays and dictionaries), signals and await, setters, @export annotations, @abstract and variadic functions, lambdas, match, static members, error fixes, plus a real-engine compile check of all .gd files. Use when writing, reviewing or fixing any .gd file.
 license: MIT
-compatibility: Godot 4.7+. Python 3.9+ for scripts/gd_check.py.
+compatibility: Godot 4.8+. Python 3.9+ for scripts/gd_check.py.
 metadata:
   author: godot-agent-skills
-  version: "1.1.1"
+  version: "2.0.0"
 ---
 
-# GDScript (4.7)
+# GDScript (4.8)
 
 **Check after every edit:** `python scripts/gd_check.py [paths]` compiles every `.gd` file with the real engine and returns `{file, line, msg}` errors. Autoloads and `class_name`s resolve like they do at runtime. Look up any engine API with `../godot-core/scripts/api_lookup.py` before you use it.
 
@@ -24,7 +24,7 @@ Use snake_case for files, functions and variables, PascalCase for classes and no
 ## Typing rules (always typed: safer, and up to ~2x faster)
 - `var speed := 5.0` infers the type. Use `var target: Node3D` when there's no initializer. Use `: Variant` only on purpose.
 - Typed containers: `Array[Enemy]`, `Dictionary[StringName, int]` (4.4+). Typed arrays reject wrong element types at runtime.
-- Give every function a return type, including `-> void`. In 4.7, an override of a typed-return method must return on every path.
+- Give every function a return type, including `-> void`. An override of a typed-return method must return on every path (4.7+).
 - `node as Enemy` returns `null` when the cast fails, for objects. `is` tests the type. Use `is_instance_valid(x)` after any `await` that might outlive `x`.
 - Enforce typing project-wide with `debug/gdscript/warnings/untyped_declaration = 2` (Error). Keep `inference_on_variant` at its default of Error.
 - `int / int` is integer division. Write `float(a) / b` when you mean a fraction.
@@ -40,12 +40,12 @@ Use snake_case for files, functions and variables, PascalCase for classes and no
 ## Language features you should use
 - Properties: `var hp: int = 10:` followed by an indented `set(value): hp = clampi(value, 0, max_hp)`, or `set = _set_hp`.
 - `@export` variants (check them with `api_lookup.py @export_range`): `@export_range(0, 100, 1, "or_greater")`, `@export_enum`, `@export_flags_3d_physics`, `@export_file("*.json")`, `@export_group("Movement")`, `@export_subgroup`, `@export_category`, `@export_storage`, `@export_custom`, `@export_tool_button("Bake", "Bake")` (4.4+).
-- `@onready var label: Label = %ScoreLabel` uses a scene-unique name (`%`). That's safer than long `$A/B/C` paths.
+- `@onready var label: Label = %ScoreLabel` uses a scene-unique name (`%`). That's safer than long `$A/B/C` paths. Type it with `: Label`, not `as Label`: a failed cast silently gives `null`, and 4.8 warns about it (`onready_with_cast`).
 - `@abstract class_name Weapon` with `@abstract func fire() -> void` (4.5+). Variadic arguments: `func log_all(...parts: Array) -> void` (4.5+).
 - Lambdas: `var double := func(x: int) -> int: return x * 2`. They capture locals **by value**. Mutate shared state through an Array or Dictionary, or through a member variable.
 - `match` handles literals, `[a, b, ..]`, `{"k": v}`, `var x` bindings and `when` guards (4.3+).
 - `static var`/`static func`, `const PRELOADED := preload("res://x.tscn")`, `&"string_name"`, `^"Node/Path"`.
-- Doc comments: `##` above members (shown in the editor's help and by `--gdscript-docs`).
+- Doc comments: `##` above members (shown in the editor's help and by `--gdscript-docs`). 4.8 adds callouts: `## [note]Text[/note]`, also `[warning]`, `[tip]`, `[important]`.
 
 ## Pitfalls (with fixes)
 | Symptom | Cause, then fix |
@@ -57,5 +57,7 @@ Use snake_case for files, functions and variables, PascalCase for classes and no
 | A signal callback never fires | Connected in `_ready` of a node that isn't in the tree yet, signature mismatch, or a typo in the signal name. Typed `sig.connect()` catches typos at parse time. |
 | Exported var resets | Value set in `_init` gets overwritten by the scene file. Initialize in the declaration or in `_ready`. |
 | Mixed tabs and spaces | Tabs only. Godot rejects mixed indentation. |
+| `standalone expression` warning on a `"""..."""` block (4.8) | A triple-quoted string is a real string, not a comment: it ships in the export and runs. Use `#` or `##`. |
+| `Could not find base class` for an inner class (4.8) | A script can't extend its own inner class. Move the base to its own file, or `extends "res://base.gd"`. |
 
 Deeper patterns, all compiled by the test suite: [references/patterns.md](references/patterns.md).

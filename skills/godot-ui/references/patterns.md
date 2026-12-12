@@ -1,16 +1,23 @@
 # UI patterns (compiled by the test suite)
 
-## Menu: initial focus, focus sounds, gamepad-friendly back, juicy hover (offset_transform, 4.7)
+## Menu: initial focus, theme sounds (4.8), gamepad-friendly back, juicy hover (offset_transform)
 ```gdscript
 extends Control
 
 @export var first_focus: Control
-@export var focus_sound: AudioStreamPlayer
+@export var click_sound: AudioStream
+@export var move_sound: AudioStream
 
 var _last_tween: Tween
 
 
 func _ready() -> void:
+	# 4.8 theme sounds: every Button below this node clicks and ticks with no AudioStreamPlayer.
+	# They play on the bus named by audio/buses/gui_theme_bus. Usually you set them once in the Theme resource.
+	if theme == null:
+		theme = Theme.new()
+	theme.set_sound(&"pressed_sound", &"Button", click_sound)
+	theme.set_sound(&"focus_sound", &"Button", move_sound)
 	get_viewport().gui_focus_changed.connect(_on_focus_changed)
 	for button in find_children("*", "BaseButton", true, false):
 		var b := button as BaseButton
@@ -30,8 +37,6 @@ func _unhandled_input(event: InputEvent) -> void:
 func _on_focus_changed(control: Control) -> void:
 	if not is_ancestor_of(control):
 		return
-	if focus_sound:
-		focus_sound.play()
 	if _last_tween:
 		_last_tween.kill()
 	_last_tween = control.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -101,6 +106,47 @@ func _drop_data(_at_position: Vector2, data: Variant) -> void:
 	item_icon = from.item_icon
 	from.item_icon = swapped
 	item_moved.emit(from, self)
+```
+
+## Search list with FuzzySearch, fit-to-box title, SpinBox format (4.8)
+```gdscript
+extends VBoxContainer
+
+## Filters an ItemList while the user types, best matches first. FuzzySearch is experimental in 4.8.
+
+@export var title: Label
+@export var search_box: LineEdit
+@export var list: ItemList
+@export var amount: SpinBox
+
+var _entries: PackedStringArray
+var _fuzzy := FuzzySearch.new()
+
+
+func _ready() -> void:
+	_fuzzy.max_results = 20
+	search_box.text_changed.connect(_refresh)
+	# The label picks the largest font size between the two limits that fits its rect
+	title.resize_font_to_fit = true
+	title.minimum_font_size = 14
+	title.maximum_font_size = 48
+	# format follows the rules of the % operator and replaces the deprecated prefix/suffix
+	amount.format = "%d px"
+
+
+func set_entries(entries: PackedStringArray) -> void:
+	_entries = entries
+	_refresh(search_box.text)
+
+
+func _refresh(query: String) -> void:
+	list.clear()
+	if query.is_empty():
+		for entry in _entries:
+			list.add_item(entry)
+		return
+	for found in _fuzzy.search_all(query, _entries):
+		list.add_item(found.target)
 ```
 
 ## Health bar that follows a 3D target (unproject)

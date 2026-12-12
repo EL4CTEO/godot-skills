@@ -188,6 +188,53 @@ func _on_completed(result: int, code: int, _headers: PackedStringArray, body: Pa
 		leaderboard_loaded.emit(data["entries"])
 ```
 
+## Resumable file download (4.8)
+```gdscript
+extends Node
+
+## Downloads a large file to user:// and continues where it stopped after a failure or a restart.
+
+signal finished(ok: bool)
+
+@onready var http := HTTPRequest.new()
+
+var _url := ""
+var _path := ""
+
+
+func _ready() -> void:
+	http.keep_partial_download = true     # don't delete the partial file when a request fails
+	http.append_to_download_file = true   # on HTTP 206 the body is appended instead of overwriting
+	add_child(http)
+	http.request_completed.connect(_on_completed)
+
+
+func download(url: String, path: String) -> void:
+	_url = url
+	_path = path
+	http.download_file = path
+	var headers := PackedStringArray()
+	var have := 0
+	if FileAccess.file_exists(path):
+		have = FileAccess.get_size(path)
+	if have > 0:
+		headers.append("Range: bytes=%d-" % have)  # a server without range support answers 200 and restarts
+	if http.request(url, headers) != OK:
+		finished.emit(false)
+
+
+func _on_completed(result: int, code: int, _headers: PackedStringArray, _body: PackedByteArray) -> void:
+	if code == 416:  # range not satisfiable: the file on disk is already complete
+		finished.emit(true)
+		return
+	finished.emit(result == HTTPRequest.RESULT_SUCCESS and (code == 200 or code == 206))
+
+
+func progress() -> float:
+	var total := http.get_body_size()
+	return float(http.get_downloaded_bytes()) / total if total > 0 else 0.0
+```
+
 ## C# RPCs with attributes
 ```csharp
 using Godot;

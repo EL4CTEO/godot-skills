@@ -1,14 +1,14 @@
 ---
 name: godot-performance
-description: Find and fix performance problems in Godot 4.7 - profilers and monitors, frame budgets, MultiMesh and server APIs for thousands of objects, WorkerThreadPool and thread groups, GDScript/C# hot paths, draw calls, lights, LOD, physics cost, loading and memory leaks. Use when the game stutters, FPS is low, loading is slow or memory grows.
+description: Find and fix performance problems in Godot 4.8 - profilers and monitors, frame budgets, MultiMesh and server APIs for thousands of objects, WorkerThreadPool and thread groups, GDScript/C# hot paths, draw calls, lights, LOD, physics cost, loading and memory leaks. Use when the game stutters, FPS is low, loading is slow or memory grows.
 license: MIT
-compatibility: Godot 4.7+ (GDScript and C#).
+compatibility: Godot 4.8+ (GDScript and C#).
 metadata:
   author: godot-agent-skills
-  version: "1.1.1"
+  version: "2.0.0"
 ---
 
-# Performance (4.7)
+# Performance (4.8)
 
 **Measure first.** Never optimize blind. A budget of 16.6 ms per frame (60 FPS) or 8.3 ms (120 FPS) covers script, physics, rendering on the CPU and GPU.
 
@@ -26,7 +26,7 @@ metadata:
 - **Thousands of things:** stop using one Node per thing.
   - Visuals: `MultiMeshInstance3D/2D` (one draw call; write `multimesh.buffer` in bulk), or GPU particles.
   - Logic: plain arrays and structs in one manager script (data-oriented), not a script per entity.
-  - Physics: `PhysicsServer2D/3D` bodies and areas without nodes, or one raycast batch per frame.
+  - Physics: `PhysicsServer2D/3D` bodies and areas without nodes, or one raycast batch per frame. In 4.8, `intersect_ray_into()` and the other `*_into` queries reuse a result object instead of allocating a Dictionary per call (`godot-physics`).
   - Rendering without nodes: `RenderingServer` instances and canvas items.
 - Physics: keep `physics_ticks_per_second` at 60 unless the game needs more. Use simple primitive shapes, and avoid `ConcavePolygonShape3D` on moving bodies. Layers and masks cut pair checks. Let bodies sleep (`can_sleep`).
 
@@ -40,13 +40,14 @@ metadata:
 - Draw calls: merge static meshes and share materials, because each unique material on a mesh surface adds calls. Use MultiMesh for repeats and texture atlases in 2D.
 - Lights and shadows are the usual GPU hogs. Use few shadowed omni and spot lights, keep `directional_shadow_max_distance` small, and bake static lighting (LightmapGI).
 - Overdraw: big transparent particles and full-screen alpha. Use alpha scissor or hash for foliage and smaller particle quads.
-- Scale detail: LOD (`mesh_lod_threshold`), `visibility_range_*`, occlusion culling, and resolution scaling (FSR, MetalFX) on weak GPUs. Pick the right renderer: Mobile or Compatibility for low-end (see `godot-3d-rendering`).
+- Scale detail: LOD (`mesh_lod_threshold`), `visibility_range_*`, occlusion culling, and resolution scaling (FSR, MetalFX) on weak GPUs. Pick the right renderer: Mobile or Compatibility for low-end (see `godot-3d`).
 - Shader hitches: shader baker (export option), fewer material variants.
 
 ## Loading and memory
 - `preload` loads at script load and blocks. Use it only for small things you always need. `load` is lazy. Threaded loading suits levels.
 - `ResourceLoader` caches resources. Reuse them, and don't `duplicate()` shared resources unless you need per-instance state.
 - Textures: VRAM-compressed import (default for 3D; enable for big 2D). Mipmaps for 3D. Limit max size per platform. Audio: Ogg streams for long tracks.
+- VRAM-bound 3D scenes: texture streaming (4.8, experimental, Forward+/Mobile) keeps only the mip levels on screen in memory, within `rendering/textures/streaming/memory_budget_mb`. Watch `Performance.RENDER_STREAMING_TEXTURE_MEM_USED`. Setup is in `godot-3d`.
 - Free what you spawn: `queue_free()` and pools for bullets. Watch the orphan count stay flat.
 
 ## GDScript vs C#

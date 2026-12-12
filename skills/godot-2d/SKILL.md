@@ -1,14 +1,14 @@
 ---
 name: godot-2d
-description: 2D games in Godot 4.7 - pixel-art and HD setup, TileMapLayer (cells, terrains, custom data, runtime tiles, physics chunking), Parallax2D, Camera2D (limits, smoothing, shake), y-sort and z-index, 2D lights and normal maps, AnimatedSprite2D, one-way platforms, custom drawing, many-sprite performance. Use for platformers, top-down, tile-based or any 2D scene.
+description: 2D games in Godot 4.8 - pixel-art and HD setup, TileMapLayer (cells, terrains, custom data, runtime tiles, physics chunking), Parallax2D, Camera2D (limits, smoothing, shake), y-sort and z-index, 2D lights and normal maps, AnimatedSprite2D, one-way platforms, custom drawing, many-sprite performance. Use for platformers, top-down, tile-based or any 2D scene.
 license: MIT
-compatibility: Godot 4.7+ (GDScript and C#).
+compatibility: Godot 4.8+ (GDScript and C#).
 metadata:
   author: godot-agent-skills
-  version: "1.1.1"
+  version: "2.0.0"
 ---
 
-# 2D in Godot 4.7
+# 2D in Godot 4.8
 
 Movement physics lives in `godot-physics`, UI in `godot-ui`, shaders in `godot-shaders-vfx`. Look up any API with `../godot-core/scripts/api_lookup.py`.
 
@@ -16,7 +16,7 @@ Movement physics lives in `godot-physics`, UI in `godot-ui`, shaders in `godot-s
 | Style | Settings |
 |---|---|
 | Pixel art | `rendering/textures/canvas_textures/default_texture_filter = 0` (Nearest); `display/window/stretch/mode = "viewport"`, `scale_mode = "integer"`, aspect `keep`/`expand`; base size small (for example 320×180 or 640×360); optionally `rendering/2d/snap/snap_2d_transforms_to_pixel = true` |
-| HD 2D / UI-heavy | stretch mode `canvas_items` (the 4.7 default for new projects), aspect `expand`, base size 1920×1080 or 1280×720, Linear filter |
+| HD 2D / UI-heavy | stretch mode `canvas_items` (the default for projects created in 4.7+), aspect `expand`, base size 1920×1080 or 1280×720, Linear filter |
 Never mix texel sizes in pixel-art games. Scale sprites by whole numbers only.
 
 ## TileMapLayer (TileMap is deprecated)
@@ -50,7 +50,7 @@ Add `Parallax2D` nodes anywhere, with a Sprite2D or TextureRect as child. Set `s
 - Sprite sheets: `Sprite2D.region_enabled` + `region_rect`, or `AtlasTexture`.
 
 ## Platformer specifics
-- One-way platforms: `CollisionShape2D.one_way_collision = true`. 4.7 adds `one_way_collision_direction` (default `Vector2(0, 1)`). Drop through by briefly disabling the player's mask bit or raising the position.
+- One-way platforms: `CollisionShape2D.one_way_collision = true`. `one_way_collision_direction` (4.7, default `Vector2(0, 1)`) picks the side. Drop through by briefly disabling the player's mask bit or raising the position.
 - `CharacterBody2D` defaults to `MOTION_MODE_GROUNDED` for platformers. Use `MOTION_MODE_FLOATING` for top-down.
 - Coyote time, jump buffering and variable jump height are in the reference.
 

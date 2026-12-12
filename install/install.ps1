@@ -15,8 +15,17 @@ param(
 )
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
+# skills removed or merged in 2.0: cleaned up on a full install or uninstall
+$Retired = @("godot-xr", "godot-3d-rendering", "godot-3d-gameplay", "godot-editor-tooling", "godot-export-ci", "godot-mobile-web")
 if ($PSBoundParameters.ContainsKey("Project")) { $Scope = "project" }
 if ($Agent -contains "all") { $Agent = @("claude", "agents", "opencode", "gemini", "copilot", "cursor") }
+
+function Remove-SkillDir([string]$path) {
+    if (Test-Path $path) {
+        $item = Get-Item $path -Force
+        if ($item.LinkType) { $item.Delete() } else { Remove-Item -Recurse -Force $path }
+    }
+}
 
 function Get-Target([string]$a) {
     $u = $HOME; $p = $Project
@@ -38,13 +47,11 @@ foreach ($a in $Agent) {
     $dst = Get-Target $a
     New-Item -ItemType Directory -Force $dst | Out-Null
     $n = 0
+    if (-not $Skills.Count) { foreach ($old in $Retired) { Remove-SkillDir (Join-Path $dst $old) } }
     foreach ($s in Get-ChildItem -Directory (Join-Path $Root "skills")) {
         if ($Skills.Count -and -not ($Skills -contains $s.Name)) { continue }
         $target = Join-Path $dst $s.Name
-        if (Test-Path $target) {
-            $item = Get-Item $target -Force
-            if ($item.LinkType) { $item.Delete() } else { Remove-Item -Recurse -Force $target }
-        }
+        Remove-SkillDir $target
         if (-not $Uninstall) {
             if ($Link) { New-Item -ItemType Junction -Path $target -Target $s.FullName | Out-Null }
             else { Copy-Item -Recurse $s.FullName $target -Exclude "__pycache__" }

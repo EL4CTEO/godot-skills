@@ -90,6 +90,58 @@ public partial class Hitscan : Node3D
 }
 ```
 
+## Allocation-free queries for hot paths (4.8)
+```gdscript
+extends Node3D
+
+## The *_into queries fill a reusable result object instead of building a Dictionary per call.
+## Worth it for many queries per tick: bullets, sensors, AI line of sight. Call from _physics_process.
+
+@export_flags_3d_physics var hit_mask := 1
+
+var _ray := PhysicsRayQueryParameters3D.new()
+var _hit := PhysicsIntersectRayResult3D.new()
+var _sphere := SphereShape3D.new()
+var _overlap := PhysicsShapeQueryParameters3D.new()
+var _overlaps := PhysicsIntersectShapeResult3D.new()
+
+
+func _ready() -> void:
+	_ray.collision_mask = hit_mask
+	_overlap.collision_mask = hit_mask
+	_overlap.shape = _sphere
+	_overlaps.max_intersections = 16
+
+
+## Returns the node that was hit, or null. After a hit, read hit_position() and hit_normal().
+func cast(from: Vector3, to: Vector3) -> Node3D:
+	_ray.from = from
+	_ray.to = to
+	if get_world_3d().direct_space_state.intersect_ray_into(_ray, _hit):
+		return _hit.collider as Node3D
+	return null
+
+
+func hit_position() -> Vector3:
+	return _hit.position
+
+
+func hit_normal() -> Vector3:
+	return _hit.normal
+
+
+func bodies_in_radius(center: Vector3, radius: float) -> Array[Node3D]:
+	_sphere.radius = radius
+	_overlap.transform = Transform3D(Basis.IDENTITY, center)
+	var found: Array[Node3D] = []
+	if get_world_3d().direct_space_state.intersect_shape_into(_overlap, _overlaps):
+		for i in _overlaps.get_intersection_count():
+			var body := _overlaps.get_collider(i) as Node3D
+			if body:
+				found.append(body)
+	return found
+```
+
 ## Hitbox / hurtbox with Areas
 ```gdscript
 class_name Hurtbox

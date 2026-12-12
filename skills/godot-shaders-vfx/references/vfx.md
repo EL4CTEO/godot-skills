@@ -53,6 +53,40 @@ func impact(at: Vector3, normal: Vector3) -> void:
 				GPUParticles3D.EMIT_FLAG_POSITION | GPUParticles3D.EMIT_FLAG_VELOCITY)
 ```
 
+## Weapon trail with Trail3D (4.8, every renderer)
+```gdscript
+extends Node3D
+
+## Put this node on the blade tip and call set_swinging() from the attack animation's method track.
+
+@export var slash_color := Color(1.0, 0.85, 0.4)
+
+var _trail := Trail3D.new()
+
+
+func _ready() -> void:
+	_trail.emitting = false
+	_trail.limit_mode = Trail3D.LIMIT_MODE_LIFETIME
+	_trail.lifetime = 0.25
+	_trail.width = 0.6
+	_trail.min_section_length = 0.05  # more segments: smoother arcs and curves
+	_trail.mesh_alignment = LineBase3D.MESH_ALIGNMENT_LOCAL  # follows the blade; BILLBOARD faces the camera
+	_trail.material_mode = LineBase3D.MATERIAL_MODE_ADD
+	var taper := Curve.new()
+	taper.add_point(Vector2(0.0, 1.0))
+	taper.add_point(Vector2(1.0, 0.0))
+	_trail.width_curve = taper
+	var fade := Gradient.new()
+	fade.set_color(0, slash_color)
+	fade.set_color(1, Color(slash_color, 0.0))
+	_trail.color_gradient = fade
+	add_child(_trail)
+
+
+func set_swinging(on: bool) -> void:
+	_trail.emitting = on  # off: the trail fades out. On again: it restarts from the current position.
+```
+
 ## Compositor effect skeleton (compute post-process, Forward+/Mobile, experimental API)
 ```gdscript
 @tool

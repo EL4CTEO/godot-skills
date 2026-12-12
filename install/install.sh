@@ -7,6 +7,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 AGENTS=() SCOPE=user PROJECT="$PWD" MODE=link UNINSTALL=0 ONLY=""
+# skills removed or merged in 2.0: cleaned up on a full install or uninstall
+RETIRED="godot-xr godot-3d-rendering godot-3d-gameplay godot-editor-tooling godot-export-ci godot-mobile-web"
 while [ $# -gt 0 ]; do
   case "$1" in
     --agent) AGENTS+=("$2"); shift 2 ;;
@@ -37,6 +39,7 @@ target() {  # $1 agent -> skills dir
 
 for a in "${AGENTS[@]}"; do
   dst="$(target "$a")"; mkdir -p "$dst"; n=0
+  if [ -z "$ONLY" ]; then for old in $RETIRED; do rm -rf "${dst:?}/$old"; done; fi
   for s in "$ROOT"/skills/*/; do
     name="$(basename "$s")"
     [ -n "$ONLY" ] && [[ ",$ONLY," != *",$name,"* ]] && continue

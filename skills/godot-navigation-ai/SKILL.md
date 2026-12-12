@@ -1,16 +1,16 @@
 ---
 name: godot-navigation-ai
-description: Pathfinding and game AI in Godot 4.7 (2D and 3D) - NavigationRegion/NavigationAgent, navmesh baking at runtime, avoidance, links and obstacles, NavigationServer queries, AStarGrid2D/AStar3D for grids and graphs, enemy state machines, behavior trees, utility AI, perception (sight, hearing), LimboAI and Beehave. Use for enemies, NPCs, pathfinding or AI behavior.
+description: Pathfinding and game AI in Godot 4.8 (2D and 3D) - NavigationRegion/NavigationAgent, navmesh baking at runtime, avoidance, links and obstacles, NavigationServer queries, AStarGrid2D/AStar3D for grids and graphs, enemy state machines, behavior trees, utility AI, perception (sight, hearing), LimboAI and Beehave. Use for enemies, NPCs, pathfinding or AI behavior.
 license: MIT
-compatibility: Godot 4.7+ (GDScript and C#).
+compatibility: Godot 4.8+ (GDScript and C#).
 metadata:
   author: godot-agent-skills
-  version: "1.1.1"
+  version: "2.0.0"
 ---
 
-# Navigation and AI (4.7)
+# Navigation and AI (4.8)
 
-Navigation nodes and servers are marked **experimental** in 4.7: the API works, but check names with `api_lookup.py` (e.g. `NavigationAgent3D`), never from memory. 2D has its own server since 4.5 (`NavigationServer2D`).
+Navigation nodes and servers are still marked **experimental** in 4.8: the API works, but check names with `api_lookup.py` (e.g. `NavigationAgent3D`), never from memory. 2D has its own server since 4.5 (`NavigationServer2D`).
 
 ## Pick the tool
 | Need | Use |
@@ -62,8 +62,8 @@ Navigation nodes and servers are marked **experimental** in 4.7: the API works, 
 - Animation follows AI state; AI never waits on animation timing except through signals (`animation_finished`) or `AnimationTree` conditions.
 
 ## Addons (install with `godot-addons`)
-- **LimboAI** (1.8.x for 4.6+/4.7): behavior trees + hierarchical state machines with an editor, debugger and blackboard. It ships as a GDExtension (GDScript/C# usable) or an engine module.
-- **Beehave** (2.9.x supports 4.7): behavior trees as nodes in the scene, pure GDScript, with a debug view.
+- **LimboAI** (1.9.x needs 4.8; 1.8.x for 4.6/4.7): behavior trees + hierarchical state machines with an editor, debugger and blackboard. It ships as a GDExtension (GDScript/C# usable) or an engine module.
+- **Beehave** (2.9.x, released for 4.7; test it on 4.8): behavior trees as nodes in the scene, pure GDScript, with a debug view.
 Prefer plain code for small games; use an addon when designers edit trees or you have 10+ behaviors.
 
 Agents, avoidance, runtime baking, grid A*, state machine, perception, behavior tree and utility AI code (compiled by the tests): [references/patterns.md](references/patterns.md)

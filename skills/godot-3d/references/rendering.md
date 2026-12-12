@@ -1,4 +1,4 @@
-# 3D recipes (compiled by the test suite)
+# 3D rendering recipes (compiled by the test suite)
 
 Build lighting in the editor whenever possible. These scripts are for procedural setups, runtime quality settings and tools.
 
@@ -94,15 +94,22 @@ func set_highlight(on: bool) -> void:
 		mat.stencil_color = Color(1.0, 0.8, 0.1)
 ```
 
-## Runtime graphics settings (quality presets, scaling, AA, HDR)
+## Runtime graphics settings (quality presets, scaling, AA, contact shadows, texture streaming, HDR)
 ```gdscript
 extends Node
 
 enum Quality { LOW, MEDIUM, HIGH }
 
+@export var sun: DirectionalLight3D
+
 
 func apply(quality: Quality, hdr: bool) -> void:
 	var vp := get_viewport()
+	# 4.8, Forward+: only has an effect when the project setting contact_shadow/enabled is on
+	if sun:
+		sun.shadow_contact_shadows_allow = quality != Quality.LOW
+	# 4.8 texture streaming: cap the best mip level streamed textures may reach (0 = full resolution)
+	TextureStreaming.min_lod_override = 2 if quality == Quality.LOW else 0
 	match quality:
 		Quality.LOW:
 			vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
@@ -139,6 +146,29 @@ public partial class GraphicsSettings : Node
         win.HdrOutputRequested = hdr && DisplayServer.WindowIsHdrOutputSupported(win.GetWindowId());
     }
 }
+```
+
+## Capped decals at hit points (every renderer since 4.8)
+```gdscript
+extends Node3D
+
+@export var texture: Texture2D
+@export var max_decals := 32  # Compatibility draws 64 per frame, 8 per surface
+
+var _decals: Array[Decal] = []
+
+
+func spawn(hit_position: Vector3, hit_normal: Vector3) -> void:
+	var decal := Decal.new()
+	decal.texture_albedo = texture
+	decal.size = Vector3(0.3, 0.2, 0.3)  # Y is the projection depth
+	add_child(decal)
+	# Decals project along their local -Y: point +Y out of the surface, then spin for variety
+	var basis := Basis(Quaternion(Vector3.UP, hit_normal)).rotated(hit_normal, randf() * TAU)
+	decal.global_transform = Transform3D(basis, hit_position)
+	_decals.append(decal)
+	if _decals.size() > max_decals:
+		(_decals.pop_front() as Decal).queue_free()
 ```
 
 ## Visibility ranges (HLOD) and far-prop culling

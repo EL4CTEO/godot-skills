@@ -26,7 +26,7 @@ def skill_errors(fields):
 
 def test_rejects_unsafe_plain_scalars():
     for field, value in (
-        ("compatibility", "Godot 4.7+ (Web: GDScript only)"),
+        ("compatibility", "Godot 4.8+ (Web: GDScript only)"),
         ("compatibility", "#1 engine"),
         ("description", "Platform: web"),
         ("description", "First line\n  Web: GDScript only"),

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the test suite against a real Godot 4.7 (.NET build for the C# tests).
+"""Run the test suite against a real Godot 4.8 (.NET build for the C# tests).
 
 Usage: python tools/run_tests.py [name-filter]     (GODOT_EXE overrides engine discovery)
 """

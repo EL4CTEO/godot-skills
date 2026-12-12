@@ -1,4 +1,4 @@
-# Mobile and Web patterns (compiled by the tests)
+# Mobile and Web patterns (compiled by the test suite)
 
 ## Safe-area MarginContainer (notches, rounded corners, home indicator)
 ```gdscript

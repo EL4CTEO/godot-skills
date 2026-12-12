@@ -80,7 +80,7 @@ func _run() -> void:
 	print("disabled shadows on %d lights" % fixed)
 ```
 
-## EditorPlugin with an EditorDock (4.6+) and a tool menu entry
+## EditorPlugin with a side dock and a tool menu entry
 ```gdscript
 @tool
 extends EditorPlugin
@@ -91,6 +91,7 @@ var _dock: EditorDock
 func _enter_tree() -> void:
 	_dock = EditorDock.new()
 	_dock.title = "Level Stats"
+	_dock.icon_name = &"Node"  # a name from the editor theme; dock_icon takes your own texture
 	_dock.default_slot = EditorDock.DOCK_SLOT_RIGHT_UL
 	var label := Label.new()
 	label.name = "Stats"
@@ -111,6 +112,59 @@ func _refresh() -> void:
 	var root := EditorInterface.get_edited_scene_root()
 	var label := _dock.get_node("Stats") as Label
 	label.text = "No scene" if root == null else "%d nodes" % root.find_children("*", "", true, false).size()
+```
+
+## Main screen as a dock, plus a FileSystem context menu entry (4.8)
+```gdscript
+@tool
+extends EditorPlugin
+
+## 4.8: a main screen is an EditorDock in the main-screen slot. No _has_main_screen, _make_visible
+## or _get_plugin_icon: the dock's title and icon make the button next to 2D / 3D / Script.
+
+var _screen: EditorDock
+var _menu: OpenInQuests
+
+
+func _enter_tree() -> void:
+	_screen = EditorDock.new()
+	_screen.title = "Quests"
+	_screen.icon_name = &"Tree"
+	_screen.default_slot = EditorDock.DOCK_SLOT_MAIN_SCREEN
+	var list := ItemList.new()
+	list.name = "List"
+	_screen.add_child(list)
+	add_dock(_screen)
+	_menu = OpenInQuests.new()
+	_menu.plugin = self
+	add_context_menu_plugin(EditorContextMenuPlugin.CONTEXT_SLOT_FILESYSTEM, _menu)
+
+
+func _exit_tree() -> void:
+	remove_context_menu_plugin(_menu)
+	remove_dock(_screen)
+	_screen.queue_free()
+
+
+func show_files(files: PackedStringArray) -> void:
+	var list := _screen.get_node("List") as ItemList
+	list.clear()
+	for file in files:
+		list.add_item(file)
+	_screen.make_visible()  # replaces EditorInterface.set_main_screen_editor("Quests")
+
+
+class OpenInQuests extends EditorContextMenuPlugin:
+	var plugin: EditorPlugin
+
+	# 4.8: replaces _popup_menu(paths). The keys of `data` depend on the slot.
+	func _get_menu_options(data: Dictionary[StringName, Variant]) -> void:
+		var files: PackedStringArray = data.get(&"selected_files", PackedStringArray())
+		if not files.is_empty():
+			add_context_menu_item("Open in Quests", _open)
+
+	func _open(data: Dictionary) -> void:
+		plugin.call(&"show_files", data.get(&"selected_files", PackedStringArray()))
 ```
 
 ## Inspector plugin: a button above every Spawner3D

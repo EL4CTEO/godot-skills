@@ -1,6 +1,6 @@
 # Audio patterns (compiled by the test suite)
 
-## Audio autoload: linear volume settings, SFX pool, UI sounds
+## Audio autoload: linear volume settings, SFX pool, positional one-shots
 ```gdscript
 extends Node
 
