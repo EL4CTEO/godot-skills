@@ -37,15 +37,24 @@ target() {  # $1 agent -> skills dir
   esac
 }
 
+for name in ${ONLY//,/ }; do
+  [ -f "$ROOT/skills/$name/SKILL.md" ] || { echo "unknown skill $name" >&2; exit 1; }
+done
+
 for a in "${AGENTS[@]}"; do
-  dst="$(target "$a")"; mkdir -p "$dst"; n=0
+  dst="$(target "$a")"; n=0
+  [ $UNINSTALL -eq 1 ] || mkdir -p "$dst"
   if [ -z "$ONLY" ]; then for old in $RETIRED; do rm -rf "${dst:?}/$old"; done; fi
   for s in "$ROOT"/skills/*/; do
     name="$(basename "$s")"
+    [ -f "$s/SKILL.md" ] || continue  # leftover folder (e.g. __pycache__ of a removed skill)
     [ -n "$ONLY" ] && [[ ",$ONLY," != *",$name,"* ]] && continue
     rm -rf "${dst:?}/$name"
     if [ $UNINSTALL -eq 0 ]; then
-      if [ $MODE = link ]; then ln -s "${s%/}" "$dst/$name"; else cp -R "${s%/}" "$dst/$name"; fi
+      if [ $MODE = link ]; then ln -s "${s%/}" "$dst/$name"; else
+        cp -R "${s%/}" "$dst/$name"
+        find "$dst/$name" -type d -name __pycache__ -prune -exec rm -rf {} +
+      fi
     fi
     n=$((n+1))
   done

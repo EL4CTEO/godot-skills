@@ -39,4 +39,4 @@ This repo contains Agent Skills (`skills/<name>/SKILL.md`, agentskills.io format
 - Shared helper: edit `shared/_godotx.py` only, then run `python tools/sync_shared.py`.
 - Validate: `python tools/validate_skills.py --strict` (spec, token budgets, links, script contract). `python tools/trigger_check.py` checks routing.
 - Test: `python tools/run_tests.py [filter]` needs Godot 4.8 (.NET build plus the .NET 10 SDK for C# tests; set `GODOT_EXE`). Every ```gdscript, ```csharp and ```gdshader block in the skills is compiled on the real engine. Keep blocks complete and compilable.
-- Keep each SKILL.md under ~2.5k tokens and each description under 400 characters. Verify every API claim with `api_lookup.py` against 4.8 before writing it.
+- Keep each SKILL.md under ~2.5k tokens, each reference under ~3k (split by topic) and each description under 400 characters. Verify every API claim with `api_lookup.py` against 4.8 before writing it.

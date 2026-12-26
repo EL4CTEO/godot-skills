@@ -25,6 +25,13 @@ def test_export_list_and_pack():
     assert r["presets"][0]["name"] == "Linux" and "installed" in r["templates"]
     r = script("godot-export-platforms", "export", "Linux", "--pack", "--out", "build/game.pck", cwd=p)
     assert r["ok"] and r["bytes"] > 1000, r
+    # --patch against that base: only the changed file goes in
+    (p / "extra.gd").write_text("extends Node\n", "utf-8")
+    r2 = script("godot-export-platforms", "export", "Linux", "--patch", "--patches", "build/game.pck", "--out", "build/p.pck", cwd=p)
+    assert r2["ok"] and r2["bytes"] < r["bytes"], r2
+    # a file left by an earlier export is not a success
+    r3 = script("godot-export-platforms", "export", "Nope", "--pack", "--out", "build/game.pck", cwd=p)
+    assert not r3["ok"], r3
 
 
 def test_gdunit_gdscript_tests():

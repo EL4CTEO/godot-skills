@@ -14,24 +14,26 @@ import glob
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _godotx import emit, godot_or_exit, project_or_exit, run  # noqa: E402
+from _godotx import emit, godot_or_exit, import_needed, project_or_exit, run  # noqa: E402
 
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 
 def run_gd(root, adds):
     exe = godot_or_exit()
-    if not (root / ".godot" / "global_script_class_cache.cfg").is_file():
+    if import_needed(root):
         run(["--import"], project=root, timeout=600, exe=exe)
     adds = adds or [f"res://{d}" for d in ("test", "tests") if (root / d).is_dir()]
     if not adds:
         return {"ok": False, "error": "no test dir: put suites in res://test or pass -a"}
     rep = root / ".godot" / "gdunit_reports"
+    shutil.rmtree(rep, ignore_errors=True)  # a crashed run must not report the previous results
     # same flags as gdUnit4's runtest.sh: debug build behavior, but errors go to a dead remote
     # debugger instead of the interactive "debug>" stdin prompt (which would hang forever)
     args = ["-s", "-d", "--remote-debug", "tcp://127.0.0.1:0", "res://addons/gdUnit4/bin/GdUnitCmdTool.gd",
@@ -54,12 +56,12 @@ def run_gd(root, adds):
                           "line": int(loc.group(2)) if loc else None,
                           "msg": re.sub(r"\s+", " ", re.sub(r"\tat '.*", "", text))[:400]})
     total = int(tree.get("tests", 0))
-    return {"ok": r["rc"] == 0 and not fails, "total": total, "failed": len(fails), "failures": fails[:50],
-            "orphans_or_errors": [ln.strip() for ln in out.splitlines() if "orphan" in ln.lower() and "| 0 orphans" not in ln][:5]}
+    res = {"ok": r["rc"] == 0 and not fails, "total": total, "failed": len(fails), "failures": fails[:50]}
+    orphans = [ln.strip() for ln in out.splitlines() if "orphan" in ln.lower() and "| 0 orphans" not in ln][:5]
+    return {**res, "orphans": orphans} if orphans else res
 
 
 def run_cs(root, flt):
-    import shutil
     dn = shutil.which("dotnet") or ("C:/Program Files/dotnet/dotnet.exe" if os.path.isfile("C:/Program Files/dotnet/dotnet.exe") else None)
     if not dn:
         return {"ok": False, "error": "dotnet SDK not found"}
@@ -89,8 +91,7 @@ def run_cs(root, flt):
                 cur = None  # message and location captured
             elif ln.strip() and not ln.strip().startswith(("Error Message", "Stack Trace", "at ")) and len(cur["msg"]) < 300:
                 cur["msg"] = (cur["msg"] + " " + ln.strip()).strip()
-    summ = re.search(r"Failed:\s+(\d+), Passed:\s+(\d+), Skipped:\s+(\d+), Total:\s+(\d+)", out) or \
-        re.search(r"Passed!\s+-\s+Failed:\s+(\d+), Passed:\s+(\d+), Skipped:\s+(\d+), Total:\s+(\d+)", out)
+    summ = re.search(r"Failed:\s+(\d+), Passed:\s+(\d+), Skipped:\s+(\d+), Total:\s+(\d+)", out)
     res = {"ok": p.returncode == 0, "failures": fails[:50]}
     if summ:
         res.update({"failed": int(summ.group(1)), "passed": int(summ.group(2)), "skipped": int(summ.group(3)),

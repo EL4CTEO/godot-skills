@@ -26,7 +26,9 @@ def collect(root, paths):
         p = pathlib.Path(p.replace("res://", str(root) + "/")) if p.startswith("res://") else pathlib.Path(p).resolve()
         if p.is_file() and p.suffix == ".gdshader":
             out.append(p)
-        elif p.is_dir():
+        elif not p.is_dir():
+            emit({"ok": False, "error": f"not a .gdshader file or folder: {p}"}, 2)
+        else:
             for dp, dns, fns in os.walk(p):
                 dns[:] = [d for d in dns if not d.startswith(".") and not (d == "addons" and pathlib.Path(dp) == root)]
                 out += [pathlib.Path(dp) / f for f in fns if f.endswith(".gdshader")]

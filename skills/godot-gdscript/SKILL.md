@@ -5,7 +5,7 @@ license: MIT
 compatibility: Godot 4.8+. Python 3.9+ for scripts/gd_check.py.
 metadata:
   author: godot-agent-skills
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # GDScript (4.8)

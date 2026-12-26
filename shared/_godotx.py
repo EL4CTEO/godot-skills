@@ -15,6 +15,7 @@ import sys
 TARGET = (4, 8)  # skills are written for Godot 4.8.x
 ERR_RE = re.compile(r"^(SCRIPT ERROR|ERROR|WARNING|USER ERROR|USER WARNING|SCRIPT WARNING):\s*(.*)$")
 AT_RE = re.compile(r"^\s+at:\s*(.*?)\s*\((.*?):(\d+)\)\s*$")
+FRAME_RE = re.compile(r"^\s+\[\d+\]\s.*\((.+?):(\d+)\)\s*$")  # "[0] _ready (res://main.gd:7)" in a script backtrace
 
 
 def emit(obj, code=None):
@@ -122,18 +123,29 @@ def run(args, project=None, timeout=600, headless=True, exe=None):
                 "err": f"timeout after {timeout}s", "cmd": cmd}
 
 
+def _is_script(path):
+    return path.startswith(("res://", "user://")) or path.endswith((".gd", ".cs", ".tscn", ".tres"))
+
+
 def parse_messages(text, keep_engine=False):
     """Parse Godot's 'ERROR: msg' + '   at: func (file:line)' pairs into dicts.
 
-    keep_engine=False drops errors located in engine C++ sources (only res:// and user files kept)
-    unless no file is known at all.
+    Errors raised inside the engine (push_error, a missing node, ...) point at C++ sources: they are
+    relocated to the first script frame of their backtrace. keep_engine=False drops the ones that
+    have no script frame and don't name a project file. Identical messages are merged ("count").
     """
-    msgs, cur = [], None
+    msgs, cur, last = [], None, None
     for line in text.splitlines():
         m = ERR_RE.match(line)
         if m:
             cur = {"type": m.group(1).lower().replace(" ", "_"), "msg": m.group(2).strip()}
             msgs.append(cur)
+            last = cur
+            continue
+        f = FRAME_RE.match(line)
+        if f:
+            if last is not None and _is_script(f.group(1)) and not _is_script(last.get("file", "")):
+                last["file"], last["line"] = f.group(1), int(f.group(2))
             continue
         a = AT_RE.match(line)
         if a and cur is not None and "file" not in cur:
@@ -142,16 +154,48 @@ def parse_messages(text, keep_engine=False):
         elif cur is not None and line.strip() and not line.startswith(("[", " ")) and len(cur["msg"]) < 600:
             cur["msg"] += " | " + line.strip()  # multi-line message (e.g. export configuration errors)
     if not keep_engine:
-        msgs = [m for m in msgs if "file" not in m or m["file"].startswith(("res://", "user://"))
-                or m["file"].endswith((".gd", ".cs", ".tscn", ".tres"))]
-    seen, out = set(), []
-    for m in msgs:  # Godot often repeats a parse error twice with different wording
+        msgs = [m for m in msgs if "file" not in m or _is_script(m["file"]) or "res://" in m["msg"]]
+    seen, out = {}, []
+    for m in msgs:
         k = (m.get("file"), m.get("line"), m["type"])
-        if k in seen and m["type"] == "script_error":
-            continue
-        seen.add(k)
-        out.append(m)
+        k = k if m["type"] == "script_error" else (*k, m["msg"])
+        if k not in seen:
+            seen[k] = m
+            out.append(m)
+        elif m["msg"] == seen[k]["msg"]:  # e.g. the same error every frame
+            seen[k]["count"] = seen[k].get("count", 1) + 1
+        # else: a parse error that Godot repeats with different wording
     return out
+
+
+def import_needed(root):
+    """True when the global class cache is missing or doesn't match the class_name lines on disk.
+
+    Lets callers skip the slow --import after edits that don't add, rename, move or remove a class.
+    """
+    root = pathlib.Path(root)
+    cache = root / ".godot" / "global_script_class_cache.cfg"
+    if not cache.is_file():
+        return True
+    text, stamp, known = cache.read_text("utf-8", "replace"), cache.stat().st_mtime, {}
+    for entry in re.findall(r"\{(.*?)\}", text, re.S):
+        name, path = re.search(r'"class": &"(\w+)"', entry), re.search(r'"path": "([^"]+)"', entry)
+        if name and path:
+            known[path.group(1)] = name.group(1)
+    if any(not (root / p[len("res://"):]).is_file() for p in known):
+        return True
+    for dp, dns, fns in os.walk(root):
+        dns[:] = [] if ".gdignore" in fns else [d for d in dns if not d.startswith(".")]
+        for fn in fns:
+            f = pathlib.Path(dp) / fn
+            if fn.endswith(".gd") and ".gdignore" not in fns:
+                res = "res://" + f.relative_to(root).as_posix()
+                if res in known and f.stat().st_mtime <= stamp:
+                    continue
+                m = re.search(r"^(?:@\w+(?:\(.*?\))?\s+)*class_name\s+(\w+)", f.read_text("utf-8", "replace"), re.M)
+                if (m.group(1) if m else None) != known.get(res):
+                    return True
+    return False
 
 
 def cache_dir():

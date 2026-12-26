@@ -5,13 +5,13 @@ license: MIT
 compatibility: "Godot 4.8+ (Web: GDScript only). Python 3.9+ for scripts/export.py and scripts/serve_web.py."
 metadata:
   author: godot-agent-skills
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # Export, CI and platforms (4.8)
 
 **Run it:**
-- `python scripts/export.py --list` shows presets and whether templates are installed. `python scripts/export.py "Windows Desktop" [--debug|--pack|--patch] [--out path]` exports headless and verifies the file. C# projects are built by the export.
+- `python scripts/export.py --list` shows presets and whether templates are installed. `python scripts/export.py "Windows Desktop" [--debug|--pack|--patch --patches base.pck] [--out path]` exports headless and verifies the file. C# projects are built by the export.
 - `python scripts/serve_web.py build/web --check` inspects a Web export (threads, sizes, hosting warnings). Without `--check` it serves the folder with COOP/COEP headers and prints the URL. Run it in the background; a browser must open it.
 
 Touch controls and `VirtualJoystick` are in `godot-input`, UI layout in `godot-ui`, renderer limits in `godot-3d`.
@@ -25,7 +25,7 @@ Touch controls and `VirtualJoystick` are in `godot-input`, UI layout in `godot-u
 - **Templates must match the editor exactly:** `4.8.stable` for the standard editor, `4.8.stable.mono` for .NET. A .NET editor exports **only** with .NET templates, even for GDScript-only projects. Install them from Editor → Manage Export Templates. In CI, unzip `Godot_v4.8-stable[_mono]_export_templates.tpz` into `~/.local/share/godot/export_templates/<ver>/` (Windows: `%APPDATA%\Godot\export_templates\<ver>\`). `export.py` reports the exact missing path.
 
 ## CLI
-`godot --headless --path P --export-release "<preset>" build/game.exe` (also `--export-debug`, `--export-pack out.pck|.zip`, `--export-patch out.pck --patches base.pck`). Run `--import` first on fresh clones. The output folder must exist. Exit code 0 doesn't always mean success, so check that the artifact exists (`export.py` does both).
+`godot --headless --path P --export-release "<preset>" build/game.exe` (also `--export-debug`, `--export-pack "<preset>" out.pck|.zip`, `--export-patch "<preset>" out.pck --patches base.pck`). Run `--import` first on fresh clones. The output folder must exist. Exit code 0 doesn't always mean success, so check that the artifact exists (`export.py` does both).
 
 ## Platform notes
 | Platform | Must know |
@@ -74,4 +74,4 @@ Saves go to `user://` (app-private storage on mobile, IndexedDB on Web): write a
 - JavaScript: `JavaScriptBridge.eval()`, `get_interface("localStorage")`, `create_callback()` (keep a reference to the result), `download_buffer()` to hand a file to the user.
 - Fullscreen, pointer lock and clipboard need a user gesture: call them from an input handler.
 
-Safe-area container, lifecycle and back-button handler, touch pinch-zoom, haptics, store wrapper, web bridge, audio unlock, permissions (compiled by the tests): [references/mobile-web.md](references/mobile-web.md)
+Lifecycle and back-button handler, touch pinch-zoom, haptics, store wrapper, web bridge, audio unlock, permissions (compiled by the tests): [references/mobile-web.md](references/mobile-web.md)

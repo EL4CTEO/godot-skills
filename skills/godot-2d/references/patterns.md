@@ -68,6 +68,10 @@ var _noise := FastNoiseLite.new()
 var _t := 0.0
 
 
+func _ready() -> void:
+	_noise.frequency = 0.3  # the default 0.01 gives a slow drift, not a shake
+
+
 func add_trauma(amount: float) -> void:
 	trauma = minf(trauma + amount, 1.0)
 

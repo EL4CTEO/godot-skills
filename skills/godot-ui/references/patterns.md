@@ -8,6 +8,7 @@ extends Control
 @export var click_sound: AudioStream
 @export var move_sound: AudioStream
 
+var _focused: Control
 var _last_tween: Tween
 
 
@@ -35,10 +36,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_focus_changed(control: Control) -> void:
-	if not is_ancestor_of(control):
-		return
 	if _last_tween:
 		_last_tween.kill()
+	if is_instance_valid(_focused):
+		_focused.offset_transform_scale = Vector2.ONE  # its tween may have been cut short
+	_focused = control if is_ancestor_of(control) else null
+	if _focused == null:
+		return
 	_last_tween = control.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_last_tween.tween_property(control, "offset_transform_scale", Vector2(1.08, 1.08), 0.12).from(Vector2.ONE)
 	_last_tween.tween_property(control, "offset_transform_scale", Vector2.ONE, 0.18)
@@ -83,6 +87,10 @@ signal item_moved(from_slot: InventorySlot, to_slot: InventorySlot)
 			_icon.texture = value
 
 @onready var _icon: TextureRect = $Icon
+
+
+func _ready() -> void:
+	_icon.texture = item_icon  # the setter ran before the node was ready
 
 
 func _get_drag_data(_at_position: Vector2) -> Variant:
@@ -149,25 +157,6 @@ func _refresh(query: String) -> void:
 		list.add_item(found.target)
 ```
 
-## Health bar that follows a 3D target (unproject)
-```gdscript
-extends Control
-
-@export var target: Node3D
-@export var height_offset := 2.2
-
-
-func _process(_delta: float) -> void:
-	var cam := get_viewport().get_camera_3d()
-	if target == null or cam == null:
-		hide()
-		return
-	var world_pos := target.global_position + Vector3.UP * height_offset
-	visible = not cam.is_position_behind(world_pos)
-	if visible:
-		position = cam.unproject_position(world_pos) - size * Vector2(0.5, 1.0)
-```
-
 ## Settings screen in C# (focus, localization, volume)
 ```csharp
 using Godot;
@@ -182,6 +171,9 @@ public partial class SettingsMenu : Control
     {
         _volume = GetNode<HSlider>("%Volume");
         _language = GetNode<OptionButton>("%Language");
+        _volume.MaxValue = 1; // linear volume: the slider default of 100 would be +40 dB
+        _volume.Step = 0.01;
+        _volume.Value = AudioServer.GetBusVolumeLinear(AudioServer.GetBusIndex("Master"));
         _volume.AccessibilityName = Tr("SETTINGS_MASTER_VOLUME");
         _volume.ValueChanged += v => AudioServer.SetBusVolumeLinear(AudioServer.GetBusIndex("Master"), (float)v);
         foreach (string locale in Locales)

@@ -5,12 +5,12 @@ license: MIT
 compatibility: Godot 4.8+ (GDScript and C#). Python 3.9+ for scripts/migrate_scan.py.
 metadata:
   author: godot-agent-skills
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # Migration and Porting (to 4.8)
 
-**Run it first:** `python scripts/migrate_scan.py [DIR]` reports the project's Godot version (`config_version=4` means Godot 3, `5` means Godot 4; `config/features` gives the 4.x minor) and every stale API with file, line and fix. `--rule NAME` filters by rule, `--limit N` caps the output. It's static and fast; it never edits files.
+**Run it first:** `python scripts/migrate_scan.py [DIR]` reports the project's Godot version (`config_version=4` means Godot 3, `5` means Godot 4; `config/features` gives the 4.x minor) and every stale API, grouped by rule with one fix and the first 10 locations each. `--rule NAME --limit 500` lists them all. It's static and fast; it never edits files.
 
 ## Always
 1. **Commit or copy the project first.** The converter and the editor rewrite files with no backup.

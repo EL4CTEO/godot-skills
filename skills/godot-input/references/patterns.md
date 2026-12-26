@@ -1,6 +1,6 @@
 # Input patterns (compiled by the test suite)
 
-## Rebinding with persistence (ConfigFile stores InputEvent resources safely as values)
+## Rebinding with persistence (ConfigFile stores InputEvent objects as values; keep it a local file)
 ```gdscript
 extends Node
 

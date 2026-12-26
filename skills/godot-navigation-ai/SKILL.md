@@ -5,7 +5,7 @@ license: MIT
 compatibility: Godot 4.8+ (GDScript and C#).
 metadata:
   author: godot-agent-skills
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # Navigation and AI (4.8)
@@ -16,7 +16,7 @@ Navigation nodes and servers are still marked **experimental** in 4.8: the API w
 | Need | Use |
 |---|---|
 | Characters walking on free-form 2D/3D levels | `NavigationRegion2D/3D` (navmesh) + `NavigationAgent2D/3D` per unit |
-| Square/hex-like grids: tactics, roguelikes, tower defense | `AStarGrid2D` (no navmesh, no baking) |
+| Square or isometric grids: tactics, roguelikes, tower defense | `AStarGrid2D` (no navmesh, no baking) |
 | Waypoint graphs, road networks, flying nodes, room graphs | `AStar3D`/`AStar2D` with your own points |
 | Tile levels | `TileMapLayer` with navigation polygons on tiles (`navigation_enabled`) or bake a `NavigationRegion2D` over it |
 | Jumps, ladders, teleports, doors between regions | `NavigationLink2D/3D` (start/end, `bidirectional`, costs) |
@@ -27,14 +27,14 @@ Navigation nodes and servers are still marked **experimental** in 4.8: the API w
 - Source geometry: `geometry_parsed_geometry_type` = meshes, static colliders or both; `geometry_source_geometry_mode` = children of the region, or a group (`geometry_source_group_name`). Colliders are cheaper to parse than visual meshes.
 - 2D: `NavigationRegion2D` → `NavigationPolygon`; draw an outline or bake from colliders/meshes; `agent_radius` shrinks it.
 - Runtime rebake (doors, destructible walls, procedural levels): `region.bake_navigation_mesh()` (threaded by default; listen to `bake_finished`). For many chunks use `NavigationServer3D.parse_source_geometry_data()` on the main thread, then `bake_from_source_geometry_data_async()`. Parsing must happen on the main thread; baking can be threaded.
-- Several regions merge when their edges overlap or are within `edge_connection_margin`. Use `navigation_layers` (bitmask) for unit types: e.g. layer 1 ground units, layer 2 large units, layer 3 swimmers.
+- Several regions merge when their edges overlap or are within the map's edge connection margin (`navigation/3d/default_edge_connection_margin`). Use `navigation_layers` (bitmask) for unit types: e.g. layer 1 ground units, layer 2 large units, layer 3 swimmers.
 - `enter_cost`/`travel_cost` on regions and links make paths prefer or avoid areas (roads cheap, swamp expensive).
 
 ## Agent loop (the part people get wrong)
 1. Set `agent.target_position` when the goal changes (not every frame; each set re-queries the path).
 2. Every physics frame: `if agent.is_navigation_finished(): return`, then `next := agent.get_next_path_position()` and steer toward it.
 3. Without avoidance: set `velocity` and `move_and_slide()`. With avoidance: assign the desired velocity to `agent.velocity`, then move in the `velocity_computed(safe_velocity)` handler.
-4. **The map is empty on the first physics frame.** Await one frame (`await get_tree().physics_frame`) or check `NavigationServer3D.map_get_iteration_id(agent.get_navigation_map()) > 0` before the first query.
+4. **The map is empty for the first physics frames.** An agent with a `target_position` set in `_ready` waits by itself. Before your own server queries, check `NavigationServer3D.map_get_iteration_id(map) > 0`.
 - `path_desired_distance`/`target_desired_distance`: raise them if agents orbit waypoints. `path_height_offset` (3D) fixes agents whose origin is far above the navmesh.
 - Signals: `target_reached`, `navigation_finished`, `waypoint_reached`, `link_reached` (play a jump or climb animation, then continue).
 - `is_target_reachable()` tells you when the final position isn't the target (blocked goal). `get_final_position()` is where the agent will stop.
@@ -66,4 +66,6 @@ Navigation nodes and servers are still marked **experimental** in 4.8: the API w
 - **Beehave** (2.9.x, released for 4.7; test it on 4.8): behavior trees as nodes in the scene, pure GDScript, with a debug view.
 Prefer plain code for small games; use an addon when designers edit trees or you have 10+ behaviors.
 
-Agents, avoidance, runtime baking, grid A*, state machine, perception, behavior tree and utility AI code (compiled by the tests): [references/patterns.md](references/patterns.md)
+Code (compiled by the tests):
+- [references/navigation.md](references/navigation.md): 3D and 2D agents, avoidance, runtime baking, path queries, grid A*
+- [references/ai.md](references/ai.md): enemy state machine with sight, hearing, behavior tree, utility AI

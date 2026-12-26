@@ -5,7 +5,7 @@ license: MIT
 compatibility: Godot 4.8+ .NET build, .NET SDK 10+. Python 3.9+ for scripts.
 metadata:
   author: godot-agent-skills
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # C# / .NET in Godot 4.8

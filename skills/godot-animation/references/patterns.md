@@ -4,10 +4,13 @@
 ```gdscript
 extends CharacterBody3D
 
+## Tree root: a BlendTree with a state machine "Moves" (states Locomotion, Fall) feeding a OneShot "Attack".
+## Parameter paths follow the node names: when the root itself is the state machine, drop "Moves/".
+
 signal attack_finished
 
 @onready var anim_tree: AnimationTree = $AnimationTree
-@onready var playback: AnimationNodeStateMachinePlayback = anim_tree["parameters/playback"]
+@onready var playback: AnimationNodeStateMachinePlayback = anim_tree["parameters/Moves/playback"]
 
 
 func _ready() -> void:
@@ -19,9 +22,9 @@ func _ready() -> void:
 
 func _physics_process(_delta: float) -> void:
 	var local_vel := global_transform.basis.inverse() * velocity
-	anim_tree["parameters/Locomotion/blend_position"] = Vector2(local_vel.x, -local_vel.z) / 6.0
-	anim_tree["parameters/conditions/grounded"] = is_on_floor()
-	anim_tree["parameters/conditions/airborne"] = not is_on_floor()
+	anim_tree["parameters/Moves/Locomotion/blend_position"] = Vector2(local_vel.x, -local_vel.z) / 6.0
+	anim_tree["parameters/Moves/conditions/grounded"] = is_on_floor()
+	anim_tree["parameters/Moves/conditions/airborne"] = not is_on_floor()
 	if not is_on_floor() and playback.get_current_node() != &"Fall":
 		playback.travel(&"Fall")
 
@@ -38,14 +41,14 @@ using Godot;
 
 public partial class CharacterAnimator : Node
 {
-    private static readonly StringName BlendPath = "parameters/Locomotion/blend_position";
+    private static readonly StringName BlendPath = "parameters/Moves/Locomotion/blend_position";
     private static readonly StringName AttackRequest = "parameters/Attack/request";
 
     [Export] public AnimationTree Tree { get; set; } = null!;
     private AnimationNodeStateMachinePlayback _playback = null!;
 
     public override void _Ready() =>
-        _playback = Tree.Get("parameters/playback").As<AnimationNodeStateMachinePlayback>();
+        _playback = Tree.Get("parameters/Moves/playback").As<AnimationNodeStateMachinePlayback>();
 
     public void UpdateLocomotion(Vector2 normalizedVelocity) => Tree.Set(BlendPath, normalizedVelocity);
 
@@ -128,9 +131,14 @@ func shake(node: Node2D, strength := 8.0, steps := 6) -> void:
 func cutscene(actor: Node2D, door_pos: Vector2) -> void:
 	var t := create_tween()
 	t.tween_property(actor, "position", door_pos, 1.2)
-	t.tween_callback(func() -> void: door_opened.emit())
-	t.tween_await(door_opened).set_timeout(3.0)  # 4.7: wait for a signal inside the sequence
+	t.tween_callback(_open_door)
+	t.tween_await(door_opened).set_timeout(3.0)  # 4.7. A signal emitted before this step starts is missed
 	t.tween_property(actor, "modulate:a", 0.0, 0.4)
+
+
+func _open_door() -> void:
+	# play the door animation here, and emit when it ends
+	get_tree().create_timer(0.8).timeout.connect(door_opened.emit)
 
 
 func hover_forever(node: Node2D) -> void:

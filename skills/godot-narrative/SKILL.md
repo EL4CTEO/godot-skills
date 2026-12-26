@@ -5,7 +5,7 @@ license: MIT
 compatibility: Godot 4.8+ (GDScript and C#).
 metadata:
   author: godot-agent-skills
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # Narrative: Dialogue, Quests, Story State (4.8)
@@ -32,7 +32,7 @@ QuestLog (autoload)     quests as Resources, progress via signals
 - Keep story state in **one** place (`GameState`) and save it with the save system. Use flags like `met_blacksmith`, counters like `gold`, and enums for quest stages.
 
 ## Conditions and effects in data
-- In custom formats, conditions are strings (`"gold >= 10 and not met_king"`). Evaluate them with `Expression.parse(text, var_names)` then `execute(values, GameState, true, true)`. `const_calls_only = true` blocks calls with side effects. Parse once and cache.
+- In custom formats, conditions are strings (`"gold >= 10 and not met_king"`). Evaluate them with `Expression.parse(text, var_names)` then `execute(values, GameState, false, true)`. `const_calls_only = true` blocks calls with side effects. A name that wasn't passed to `parse()` makes the whole condition fail, so pass unset flags as `0`. Parse once and cache.
 - Never evaluate expressions from untrusted sources (mods, downloads) without `const_calls_only`.
 - Effects (`set gold -= 10`, `give_item("key")`) are better as a small list of commands that your runner understands than as free code.
 
@@ -62,4 +62,6 @@ QuestLog (autoload)     quests as Resources, progress via signals
 ## Accessibility
 Text speed options and instant text, auto-advance, high-contrast box, no information only in color, and screen-reader support: set `accessibility_live` on the line label (4.5+, AccessKit, experimental; `godot-ui`).
 
-Dialogue Resources, runner with conditions, typewriter box, choices, GameState, quest log and cutscene await (compiled by the tests): [references/patterns.md](references/patterns.md)
+Code (compiled by the tests):
+- [references/dialogue.md](references/dialogue.md): dialogue Resources, GameState with conditions, runner, typewriter box with choices
+- [references/quests.md](references/quests.md): quest Resources and log, cutscene that waits for dialogue

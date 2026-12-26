@@ -44,6 +44,11 @@ shader_type canvas_item;
 uniform vec4 outline_color : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform float outline_px : hint_range(0.0, 8.0, 1.0) = 1.0;
 uniform float flash : hint_range(0.0, 1.0) = 0.0;
+varying vec4 tint;
+
+void vertex() {
+	tint = COLOR;  // modulate: lost when fragment() overwrites COLOR
+}
 
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
@@ -51,6 +56,7 @@ void fragment() {
 	float a = texture(TEXTURE, UV + vec2(px.x, 0.0)).a + texture(TEXTURE, UV - vec2(px.x, 0.0)).a
 			+ texture(TEXTURE, UV + vec2(0.0, px.y)).a + texture(TEXTURE, UV - vec2(0.0, px.y)).a;
 	vec4 outlined = mix(vec4(outline_color.rgb, min(a, 1.0) * outline_color.a), c, c.a);
+	outlined *= tint;
 	COLOR = vec4(mix(outlined.rgb, vec3(1.0), flash * c.a), outlined.a);
 }
 ```
@@ -103,12 +109,12 @@ void light() {
 	float stepped = floor(ndotl * float(bands)) / float(bands);
 	DIFFUSE_LIGHT += stepped * ATTENUATION * LIGHT_COLOR / PI;
 	float rim = smoothstep(1.0 - rim_amount, 1.0, 1.0 - dot(NORMAL, VIEW)) * ndotl;
-	DIFFUSE_LIGHT += rim * LIGHT_COLOR * 0.5;
+	DIFFUSE_LIGHT += rim * ATTENUATION * LIGHT_COLOR * 0.5;
 }
 ```
 
 ## Foliage wind sway driven by a global uniform
-Declare `wind_strength` (float) in Project Settings → Shader Globals first; it then works in every material.
+Declare `wind_strength` (float) in Project Settings → Shader Globals first. Change it at runtime with `RenderingServer.global_shader_parameter_set(&"wind_strength", v)`.
 ```gdshader
 shader_type spatial;
 render_mode cull_disabled;
@@ -116,11 +122,12 @@ render_mode cull_disabled;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap;
 uniform float alpha_cutoff : hint_range(0.0, 1.0) = 0.5;
 uniform float sway : hint_range(0.0, 1.0) = 0.15;
+global uniform float wind_strength;
 
 void vertex() {
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float h = clamp(VERTEX.y, 0.0, 1.0);  // anchor the base
-	VERTEX.x += sin(TIME * 1.7 + world.x * 0.4 + world.z * 0.3) * sway * h;
+	VERTEX.x += sin(TIME * 1.7 + world.x * 0.4 + world.z * 0.3) * sway * wind_strength * h;
 }
 
 void fragment() {

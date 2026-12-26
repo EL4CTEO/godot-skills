@@ -5,7 +5,7 @@ license: MIT
 compatibility: Godot 4.8+ (GDScript and C#).
 metadata:
   author: godot-agent-skills
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # Modding, DLC and Patches (4.8)
@@ -29,7 +29,7 @@ Start with data mods plus a registry API. Add packs when modders need scenes and
 - C# games: GDScript mods still work in .NET builds. Mod C# assemblies aren't loaded from packs; supporting them needs your own `AssemblyLoadContext` code. Most games keep mods GDScript or data only.
 
 ## Manifest, order, conflicts
-- Each mod has `mod.cfg` (a `ConfigFile`): `id`, `name`, `version`, `game_version` (min compatible), `depends`, `priority`. Read it **before** loading the pack (the reference reads it from inside a ZIP with `ZIPReader`, or from a folder).
+- Each mod has a `mod.json`: `id`, `name`, `version`, `game_version` (min compatible), `depends`, `priority`. Read it **before** loading the pack (the reference reads it from inside a ZIP with `ZIPReader`, or from a folder).
 - Sort by dependencies, then priority. Packs loaded later win on file conflicts, so show a load-order UI and save the enabled list in `user://mods.cfg`.
 - Skip mods with a newer `game_version` or missing dependencies and **say why** in the mod menu. Never crash because of a bad mod: `push_warning` and continue.
 - After loading, call each mod's entry script (`res://mods/<id>/main.gd` with `func _mod_init(api)`), passing a narrow API object.
@@ -47,16 +47,16 @@ Start with data mods plus a registry API. Add packs when modders need scenes and
 | Audio | `AudioStreamOggVorbis.load_from_file`, `AudioStreamWAV.load_from_file`, `AudioStreamMP3.load_from_file` |
 | 3D model | `GLTFDocument.new().append_from_file(path, state)` → `generate_scene(state)` |
 | Font | `FontFile.new().load_dynamic_font(path)` |
-| Text, data | `FileAccess.get_file_as_string`, `JSON.parse_string`, `ConfigFile.load` |
+| Text, data | `FileAccess.get_file_as_string`, `JSON.parse_string` |
 | Zipped content | `ZIPReader.open` → `read_file` (then `Image.load_png_from_buffer`, …) |
 Runtime-loaded textures aren't VRAM-compressed, so cap their size for mobile. Load big sets with `WorkerThreadPool` (`godot-performance`).
 
 ## Security (tell your players)
-Pack mods and Mod Loader mods run **unrestricted GDScript**: file access, network and OS calls. Godot has no sandbox. Show a warning on first enable, and keep data-only mods as the default for user-generated content you download automatically. Evaluate expressions from mod data with `Expression.execute(..., const_calls_only = true)`.
+Pack mods and Mod Loader mods run **unrestricted GDScript**: file access, network and OS calls. Godot has no sandbox. **`.tscn`, `.tres` and even `ConfigFile` data can embed scripts that run on load**, so read untrusted data only as JSON, images, audio and glTF. Show a warning on first enable, and keep data-only mods as the default for user-generated content you download automatically. Evaluate expressions from mod data with `Expression.execute(..., const_calls_only = true)`.
 
 ## DLC and patches
 - **DLC**: export the DLC content as a PCK (`--export-pack` with a preset that includes only `res://dlc/<name>/`). Ship it as a separate depot or download, verify ownership (Steam: GodotSteam `isDLCInstalled(app_id)`; consoles and mobile stores have their own APIs), then `load_resource_pack`. PCKs aren't DRM: anyone can copy the file.
-- **Patches**: `godot --export-patch out.pck --patches base.pck` (4.6+) writes only changed files, delta-encoded. Load patches in order after the base. Each patch adds load-time overhead, so fold patches into a new base PCK at major updates. Steam and most stores already diff builds, so patch PCKs matter mainly for custom launchers and mobile hot-content.
+- **Patches**: `godot --headless --export-patch "<preset>" patch.pck --patches base.pck` writes only the changed files (4.6+ can delta-encode them; see the preset's Patching options). Load patches in order after the base. Each patch adds load-time overhead, so fold patches into a new base PCK at major updates. Steam and most stores already diff builds, so patch PCKs matter mainly for custom launchers and mobile hot-content.
 - Code signing and console certification rules may forbid loading code at runtime. iOS forbids downloaded executable code, so ship content-only packs there.
 
 ## Tools for modders

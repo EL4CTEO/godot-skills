@@ -61,6 +61,7 @@ var _base_roll := 0.0
 
 func _ready() -> void:
 	_noise.seed = randi()
+	_noise.frequency = 1.0  # the default 0.01 barely moves at this sampling speed
 	_base_roll = rotation.z
 
 
@@ -85,8 +86,7 @@ uniform vec4 flash_color : source_color = vec4(1.0);
 uniform float flash : hint_range(0.0, 1.0) = 0.0;
 
 void fragment() {
-	vec4 tex = texture(TEXTURE, UV) * COLOR;
-	COLOR = vec4(mix(tex.rgb, flash_color.rgb, flash), tex.a);
+	COLOR.rgb = mix(COLOR.rgb, flash_color.rgb, flash);  // COLOR already is texture * modulate
 }
 ```
 ```gdshader
@@ -193,6 +193,7 @@ extends Label
 
 func popup(amount: int, world_pos: Vector2, crit := false) -> void:
 	text = str(amount)
+	reset_size()  # size is used right below, before the next layout pass
 	global_position = world_pos - size * 0.5
 	pivot_offset = size * 0.5
 	modulate = Color(1.0, 0.85, 0.2) if crit else Color.WHITE
@@ -213,6 +214,7 @@ var _tween: Tween
 
 
 func _ready() -> void:
+	offset_transform_enabled = true  # off by default: the other offset_transform_* values do nothing without it
 	offset_transform_pivot_ratio = Vector2(0.5, 0.5)
 	mouse_entered.connect(_to.bind(1.06))
 	focus_entered.connect(_to.bind(1.06))

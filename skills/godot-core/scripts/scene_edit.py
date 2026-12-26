@@ -20,7 +20,8 @@ Spec:
     {"op": "disconnect" | "remove" | "rename" | "move" | "group", ...}]}
 Values: JSON numbers/bools/arrays (vectors, colors) convert by the property's type; strings parse
 as Godot literals ("Vector3(1, 2, 3)", "Color.RED") unless the property is a String; resources are
-{"new": "Class", prop: value...}, {"load": "res://..."} or a "res://" string.
+{"new": "Class", prop: value...} (built-in or class_name), {"load": "res://..."} or a "res://" string;
+exported Node references are {"node": "Path/From/Root"}. Arrays (typed ones too) take the same values.
 Output: {"ok", "scene", "created", "saved", "tree": [...], "errors": [...]}. Any error = nothing saved. Build C# first (cs_build.py) for .cs scripts.
 """
 import json

@@ -9,7 +9,9 @@ Usage:
       Godot 3 projects only. Runs the engine's converter: dry run (--validate-conversion-3to4),
       or with --apply the real --convert-3to4, which rewrites files in place with NO backup:
       commit first.
-Output: {"ok", "project": {"config_version", "godot", "csharp"}, "count", "by_rule", "findings": [{file, line, rule, fix}]}
+      --limit N: locations listed per rule (default 10; use it with --rule to list them all).
+Output: {"ok", "project": {"config_version", "godot", "csharp"}, "count", "errors",
+         "findings": [{rule, severity, count, fix, at: ["file:line: code"]}]}, errors first, then by count.
 ok is false when any "error" severity finding exists (code that will not compile or run on 4.8).
 """
 import os
@@ -137,7 +139,7 @@ def scan(root, only=None):
                     continue
                 for name, sev, kinds, rx, fix in COMPILED:
                     if kind in kinds and (not only or name == only) and rx.search(line):
-                        out.append({"file": rel, "line": i, "rule": name, "severity": sev, "code": line.strip()[:140], "fix": fix})
+                        out.append({"file": rel, "line": i, "rule": name, "severity": sev, "code": line.strip()[:100], "fix": fix})
     return out
 
 
@@ -176,14 +178,16 @@ def main(argv):
         emit(res)
         return 0 if res["ok"] else 1
     found = scan(root, opt("--rule", None))
-    by_rule = {}
+    limit, rules = int(opt("--limit", 10)), {}
     for f in found:
-        by_rule[f["rule"]] = by_rule.get(f["rule"], 0) + 1
-    limit = int(opt("--limit", 200))
+        r = rules.setdefault(f["rule"], {"rule": f["rule"], "severity": f["severity"], "count": 0, "fix": f["fix"], "at": []})
+        r["count"] += 1
+        if len(r["at"]) < limit:
+            r["at"].append(f"{f['file']}:{f['line']}: {f['code']}")
+    order = ("error", "warn", "info")
     errors = sum(1 for f in found if f["severity"] == "error")
     emit({"ok": errors == 0, "project": facts, "count": len(found), "errors": errors,
-          "by_rule": dict(sorted(by_rule.items(), key=lambda kv: -kv[1])), "findings": found[:limit],
-          "truncated": len(found) > limit})
+          "findings": sorted(rules.values(), key=lambda r: (order.index(r["severity"]), -r["count"]))})
     return 0 if errors == 0 else 1
 
 
