@@ -1,37 +1,9 @@
 # Mobile and Web patterns (compiled by the test suite)
 
-## Safe-area MarginContainer (notches, rounded corners, home indicator)
-```gdscript
-extends MarginContainer
-
-## Wrap the HUD in this. Pads each side by the unsafe area, converted to viewport units.
-
-@export var extra_margin := 8
-
-
-func _ready() -> void:
-	get_viewport().size_changed.connect(_apply)
-	_apply()
-
-
-func _apply() -> void:
-	var screen_size := Vector2(DisplayServer.screen_get_size())
-	var safe := Rect2(DisplayServer.get_display_safe_area())
-	if safe.size.x <= 0.0 or screen_size.x <= 0.0:
-		return
-	var view := get_viewport().get_visible_rect().size
-	var to_view := view / screen_size  # stretch mode makes viewport units differ from pixels
-	var left := safe.position.x * to_view.x
-	var top := safe.position.y * to_view.y
-	var right := (screen_size.x - safe.end.x) * to_view.x
-	var bottom := (screen_size.y - safe.end.y) * to_view.y
-	add_theme_constant_override("margin_left", int(left) + extra_margin)
-	add_theme_constant_override("margin_top", int(top) + extra_margin)
-	add_theme_constant_override("margin_right", int(right) + extra_margin)
-	add_theme_constant_override("margin_bottom", int(bottom) + extra_margin)
-```
+Safe-area container for the HUD (notches, rounded corners): [godot-ui patterns](../../godot-ui/references/patterns.md), "Mobile safe area".
 
 ## App lifecycle and Android back button (autoload)
+Nothing unpauses by itself: open the pause menu on `paused_by_os`.
 ```gdscript
 extends Node
 

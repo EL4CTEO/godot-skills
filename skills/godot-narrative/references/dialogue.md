@@ -1,4 +1,4 @@
-# Narrative patterns (compiled by the tests)
+# Dialogue patterns (compiled by the tests)
 
 ## Dialogue data as Resources (edit in the inspector, or build from JSON)
 ```gdscript
@@ -50,7 +50,8 @@ signal flag_changed(name: StringName, value: Variant)
 
 var flags: Dictionary[StringName, Variant] = {}
 
-var _expr_cache: Dictionary[String, Expression] = {}
+var _conditions: Dictionary[String, Array] = {}  # condition -> [Expression, names it uses]
+var _identifier := RegEx.create_from_string("[A-Za-z_]\\w*")
 
 
 func get_flag(flag: StringName, default: Variant = null) -> Variant:
@@ -64,23 +65,24 @@ func set_flag(flag: StringName, value: Variant) -> void:
 	flag_changed.emit(flag, value)
 
 
-## Evaluates "gold >= 10 and not met_king" against current flags. Missing flags count as false/0.
+## Evaluates "gold >= 10 and not met_king" against current flags. Missing flags count as 0.
 func check(condition: String) -> bool:
 	if condition.strip_edges().is_empty():
 		return true
-	var names := PackedStringArray()
-	var values := []
-	for key: StringName in flags:
-		names.append(String(key))
-		values.append(flags[key])
-	var cache_key := condition + "|" + ",".join(names)
-	var expr: Expression = _expr_cache.get(cache_key)
-	if expr == null:
-		expr = Expression.new()
-		if expr.parse(condition, names) != OK:
-			push_error("Bad condition '%s': %s" % [condition, expr.get_error_text()])
+	if not _conditions.has(condition):
+		var names := PackedStringArray()  # an identifier missing from this list makes execute() fail
+		for found in _identifier.search_all(condition):
+			if not names.has(found.get_string()):
+				names.append(found.get_string())
+		var parsed := Expression.new()
+		if parsed.parse(condition, names) != OK:
+			push_error("Bad condition '%s': %s" % [condition, parsed.get_error_text()])
 			return false
-		_expr_cache[cache_key] = expr
+		_conditions[condition] = [parsed, names]
+	var expr: Expression = _conditions[condition][0]
+	var values := []
+	for flag: String in _conditions[condition][1]:
+		values.append(flags.get(StringName(flag), 0))
 	var result: Variant = expr.execute(values, self, false, true)  # const_calls_only: no side effects
 	return not expr.has_execute_failed() and bool(result)
 
@@ -223,6 +225,7 @@ func show_choices(labels: PackedStringArray) -> void:
 
 func _clear_choices() -> void:
 	for c in choices_box.get_children():
+		choices_box.remove_child(c)  # queue_free alone leaves it there until the end of the frame
 		c.queue_free()
 
 
@@ -242,108 +245,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			choice_made.emit(n)
 ```
 
-## Quests as Resources + QuestLog autoload
-```gdscript
-class_name QuestData
-extends Resource
-
-@export var id: StringName = &""
-@export var title_key := ""
-@export var objective_ids: Array[StringName] = []
-@export var objective_required: PackedInt32Array = []  ## same order as objective_ids
-@export var reward_flags: Dictionary[StringName, Variant] = {}
-```
-```gdscript
-extends Node
-
-## Autoload "QuestLog". Runtime progress lives here, never in the shared QuestData resources.
-
-signal quest_started(quest: QuestData)
-signal objective_updated(quest: QuestData, objective: StringName, count: int, required: int)
-signal quest_completed(quest: QuestData)
-
-var active: Dictionary[StringName, QuestData] = {}
-var progress: Dictionary[StringName, Dictionary] = {}  # quest id -> {objective id: count}
-var completed: Dictionary[StringName, bool] = {}
-
-@onready var state: StoryState = get_node("/root/GameState")
-
-
-func start(quest: QuestData) -> void:
-	if active.has(quest.id) or completed.has(quest.id):
-		return
-	active[quest.id] = quest
-	var p := {}
-	for o in quest.objective_ids:
-		p[o] = 0
-	progress[quest.id] = p
-	quest_started.emit(quest)
-
-
-## Gameplay reports generic events, e.g. report(&"kill_wolf") or report(&"talk_elder").
-func report(objective: StringName, amount := 1) -> void:
-	for quest: QuestData in active.values():
-		var i := quest.objective_ids.find(objective)
-		if i == -1:
-			continue
-		var p: Dictionary = progress[quest.id]
-		var required := quest.objective_required[i] if i < quest.objective_required.size() else 1
-		p[objective] = mini(int(p[objective]) + amount, required)
-		objective_updated.emit(quest, objective, p[objective], required)
-		if _is_done(quest):
-			_complete(quest)
-
-
-func _is_done(quest: QuestData) -> bool:
-	var p: Dictionary = progress[quest.id]
-	for i in quest.objective_ids.size():
-		var required := quest.objective_required[i] if i < quest.objective_required.size() else 1
-		if int(p[quest.objective_ids[i]]) < required:
-			return false
-	return true
-
-
-func _complete(quest: QuestData) -> void:
-	active.erase(quest.id)
-	completed[quest.id] = true
-	for key in quest.reward_flags:
-		state.set_flag(key, quest.reward_flags[key])
-	quest_completed.emit(quest)
-```
-
-## Cutscene that waits for dialogue (Tween.tween_await, 4.7)
-```gdscript
-extends Node3D
-
-signal dialogue_finished
-
-@export var camera: Camera3D
-@export var npc: Node3D
-
-
-func play_intro() -> void:
-	get_tree().paused = true
-	var tween := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	tween.tween_property(camera, "global_position", npc.global_position + Vector3(0, 1.6, 2.5), 1.2)
-	tween.tween_callback(_start_dialogue)
-	tween.tween_await(dialogue_finished).set_timeout(120.0)  # tween pauses here until the signal
-	tween.tween_property(camera, "fov", 75.0, 0.5)
-	await tween.finished
-	get_tree().paused = false
-
-
-func _start_dialogue() -> void:
-	# Hook your runner here; emit dialogue_finished from its dialogue_ended signal.
-	dialogue_finished.emit.call_deferred()
-```
-
 ## Typewriter in C#
 ```csharp
 using Godot;
 
 public partial class TypewriterLabel : RichTextLabel
 {
-    [Signal] public delegate void FinishedEventHandler();
+    // Not "Finished": RichTextLabel already has a signal with that name (threaded text loading).
+    [Signal] public delegate void TypingFinishedEventHandler();
 
     [Export] public float CharsPerSecond { get; set; } = 40f;
 
@@ -360,14 +269,14 @@ public partial class TypewriterLabel : RichTextLabel
         _tween?.Kill();
         _tween = CreateTween();
         _tween.TweenProperty(this, "visible_ratio", 1f, GetTotalCharacterCount() / CharsPerSecond);
-        _tween.Finished += () => EmitSignal(SignalName.Finished);
+        _tween.Finished += () => EmitSignal(SignalName.TypingFinished);
     }
 
     public void Complete()
     {
         _tween?.Kill();
         VisibleRatio = 1f;
-        EmitSignal(SignalName.Finished);
+        EmitSignal(SignalName.TypingFinished);
     }
 }
 ```

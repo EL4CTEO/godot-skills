@@ -17,6 +17,13 @@ $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 # skills removed or merged in 2.0: cleaned up on a full install or uninstall
 $Retired = @("godot-xr", "godot-3d-rendering", "godot-3d-gameplay", "godot-editor-tooling", "godot-export-ci", "godot-mobile-web")
+# "a,b" arrives as one string when called through powershell -File (the npm CLI does that)
+$Agent = @($Agent | ForEach-Object { $_ -split "," } | Where-Object { $_ })
+$Skills = @($Skills | ForEach-Object { $_ -split "," } | Where-Object { $_ })
+# folders without a SKILL.md are leftovers (e.g. __pycache__ of a removed skill), not skills
+$Source = @(Get-ChildItem -Directory (Join-Path $Root "skills") | Where-Object { Test-Path (Join-Path $_.FullName "SKILL.md") })
+$Unknown = @($Skills | Where-Object { $Source.Name -notcontains $_ })
+if ($Unknown.Count) { throw "unknown skill $($Unknown -join ', ')" }
 if ($PSBoundParameters.ContainsKey("Project")) { $Scope = "project" }
 if ($Agent -contains "all") { $Agent = @("claude", "agents", "opencode", "gemini", "copilot", "cursor") }
 
@@ -45,16 +52,19 @@ function Get-Target([string]$a) {
 
 foreach ($a in $Agent) {
     $dst = Get-Target $a
-    New-Item -ItemType Directory -Force $dst | Out-Null
+    if (-not $Uninstall) { New-Item -ItemType Directory -Force $dst | Out-Null }
     $n = 0
     if (-not $Skills.Count) { foreach ($old in $Retired) { Remove-SkillDir (Join-Path $dst $old) } }
-    foreach ($s in Get-ChildItem -Directory (Join-Path $Root "skills")) {
+    foreach ($s in $Source) {
         if ($Skills.Count -and -not ($Skills -contains $s.Name)) { continue }
         $target = Join-Path $dst $s.Name
         Remove-SkillDir $target
         if (-not $Uninstall) {
             if ($Link) { New-Item -ItemType Junction -Path $target -Target $s.FullName | Out-Null }
-            else { Copy-Item -Recurse $s.FullName $target -Exclude "__pycache__" }
+            else {
+                Copy-Item -Recurse $s.FullName $target
+                Get-ChildItem -Recurse -Directory -Force $target -Filter "__pycache__" | Remove-Item -Recurse -Force
+            }
         }
         $n++
     }

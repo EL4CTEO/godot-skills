@@ -19,7 +19,7 @@ from _godotx import emit, project_or_exit  # noqa: E402
 
 KEYS = {32: "Space", 4194305: "Escape", 4194306: "Tab", 4194308: "Backspace", 4194309: "Enter",
         4194310: "KpEnter", 4194312: "Delete", 4194319: "Left", 4194320: "Up", 4194321: "Right",
-        4194322: "Down", 4194325: "Shift", 4194326: "Ctrl", 4194328: "Alt", 4194329: "Meta"}
+        **{4194332 + i: f"F{i + 1}" for i in range(12)}, 4194322: "Down", 4194325: "Shift", 4194326: "Ctrl", 4194328: "Alt", 4194329: "Meta"}
 JOY_BTN = ["A", "B", "X", "Y", "Back", "Guide", "Start", "LStick", "RStick", "LB", "RB",
            "DUp", "DDown", "DLeft", "DRight", "Misc1", "Paddle1", "Paddle2", "Paddle3", "Paddle4", "Touchpad"]
 JOY_AXIS = ["LX", "LY", "RX", "RY", "LT", "RT"]
@@ -70,10 +70,10 @@ def unq(v):
     return v[1:-1] if len(v) >= 2 and v[0] == '"' and v[-1] == '"' else v
 
 
-def summarize_event(obj):
+def summarize_event(obj):  # 4.8 writes `"key": value` on separate lines, older versions `"key":value`
     t = re.match(r"Object\((\w+)", obj).group(1)
-    g = lambda k: (re.search(rf'"{k}":(-?[\d.]+)', obj) or [None, None])[1]  # noqa: E731
-    mods = [m for m in ("ctrl", "shift", "alt", "meta") if f'"{m}_pressed":true' in obj]
+    g = lambda k: (re.search(rf'"{k}":\s*(-?[\d.]+)', obj) or [None, None])[1]  # noqa: E731
+    mods = [m for m in ("ctrl", "shift", "alt", "meta") if re.search(rf'"{m}_pressed":\s*true', obj)]
     if t == "InputEventKey":
         code = int(g("physical_keycode") or 0) or int(g("keycode") or 0) or int(g("key_label") or 0)
         name = KEYS.get(code) or (chr(code) if 33 <= code < 127 else f"key{code}")

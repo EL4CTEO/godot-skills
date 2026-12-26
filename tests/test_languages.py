@@ -12,6 +12,23 @@ def test_gd_check_clean_and_errors():
     assert not r["ok"] and lines == [4, 6], r  # autoload use on line 5 is valid
 
 
+def test_check_scripts_reject_missing_paths():
+    """A typo in a path must not look like a clean check."""
+    p = fixture("gd_project")
+    for skill, tool, name in (("godot-gdscript", "gd_check", "typo.gd"), ("godot-shaders-vfx", "shader_check", "typo.gdshader")):
+        r = script(skill, tool, name, cwd=p, ok_codes=(2,))
+        assert not r["ok"] and name in r["error"], r
+
+
+def test_gd_check_sees_new_class_names():
+    p = fixture("gd_project")
+    assert script("godot-gdscript", "gd_check", "scripts", cwd=p)["ok"]
+    (p / "scripts" / "foo.gd").write_text("class_name FooThing\nextends Node\n", "utf-8")
+    (p / "scripts" / "bar.gd").write_text("extends Node\nvar f: FooThing\n", "utf-8")
+    r = script("godot-gdscript", "gd_check", "scripts", cwd=p)
+    assert r["ok"], r
+
+
 def test_cs_build_init_doctor_errors():
     dotnet()
     p = fixture("cs_project")

@@ -5,7 +5,7 @@ license: MIT
 compatibility: Godot 4.8+ (standard or .NET build). Python 3.9+ for scripts. .NET 10+ SDK for C# projects.
 metadata:
   author: godot-agent-skills
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # Godot Core (4.8)
@@ -22,30 +22,12 @@ All scripts print one compact JSON object. Run them; you don't need to read them
 4. Read [references/godot3-traps.md](references/godot3-traps.md) before writing code from memory. Read [references/whats-new.md](references/whats-new.md) whenever a feature might be new (4.5–4.8) or a project was made with an older 4.x.
 
 ## Route to the specialized skill
-| Task | Skill |
-|---|---|
-| GDScript language, typing, signals, await, style | `godot-gdscript` |
-| C#/.NET: csproj, partial classes, [Export]/[Signal], interop, marshaling | `godot-csharp` |
-| Project structure, scenes vs scripts, autoloads, Resources, state machines, saves | `godot-architecture` |
-| 2D: TileMapLayer, Parallax2D, Camera2D, 2D lights | `godot-2d` |
-| 3D: renderers, lights, GI, materials, import, cameras, controllers, GridMap/CSG levels | `godot-3d` |
-| Physics: Jolt, CharacterBody, raycasts, layers, ragdolls | `godot-physics` |
-| UI: Controls, containers, themes, responsive layout, accessibility | `godot-ui` |
-| Input: actions, rebinding, gamepads, gyro, touch, VirtualJoystick | `godot-input` |
-| Animation: AnimationPlayer/Tree, Tween, IK, skeleton modifiers | `godot-animation` |
-| Shaders, VFX, particles, compositor, stencil | `godot-shaders-vfx` |
-| Audio: buses, interactive music, 3D audio | `godot-audio` |
-| Multiplayer, RPC, replication, HTTP, sockets | `godot-networking` |
-| Profiling, optimization, threading, servers | `godot-performance` |
-| Export presets, templates, signing, CI, and phone/browser behavior (safe area, lifecycle, Web hosting) | `godot-export-platforms` |
-| Unit tests (GdUnit4, gdUnit4Net), debugging, logging | `godot-testing-debug` |
-| Pathfinding, navmesh, enemy AI, behavior trees | `godot-navigation-ai` |
-| Procedural levels, noise, dungeons, runtime meshes | `godot-procedural` |
-| Upgrading from Godot 3 / older 4.x, porting from Unity | `godot-migration` |
-| Dialogue, quests, story flags, cutscenes | `godot-narrative` |
-| Mods, DLC, PCK packs, patches | `godot-modding-dlc` |
-| Screen shake, hit-stop, juice, trailers | `godot-game-feel` |
-| Third-party addons, and building your own: `@tool`, EditorPlugin, docks, importers, GDExtension | `godot-addons` |
+Load the matching sibling skill before working in its area; its name says most of it (`godot-2d`, `-3d`, `-physics`, `-ui`, `-input`, `-animation`, `-audio`, `-networking`, `-performance`, `-procedural`). Less obvious:
+- code: `godot-gdscript`, `godot-csharp`; project structure, state machines, saves: `godot-architecture`
+- pathfinding and enemy AI: `godot-navigation-ai`; screen shake, hit-stop, juice: `godot-game-feel`; shaders, particles, trails: `godot-shaders-vfx`
+- dialogue, quests, cutscenes: `godot-narrative`; mods, DLC, patches: `godot-modding-dlc`
+- exports, CI, signing, phone and browser behavior: `godot-export-platforms`; unit tests and debugging: `godot-testing-debug`
+- upgrading from Godot 3 or older 4.x, porting from Unity: `godot-migration`; third-party addons and your own editor plugins: `godot-addons`
 
 ## Tools
 | Need | Command |
@@ -62,7 +44,7 @@ All scripts print one compact JSON object. Run them; you don't need to read them
 ## Verification loop
 1. GDScript: `python ../godot-gdscript/scripts/gd_check.py` runs the real parser and analyzer on every `.gd` file.
 2. C#: `python ../godot-csharp/scripts/cs_build.py` returns `dotnet build` errors as `file:line CSxxxx`. Build before smoke tests, because the engine loads the compiled assembly.
-3. `run_godot.py smoke` runs the main scene headless. Any `errors` entry means a runtime problem, such as a null node path or a bad cast.
+3. `run_godot.py smoke` runs the main scene headless. Any `errors` entry means a runtime problem, such as a null node path, a bad cast or a `push_error`, with the script line that caused it.
 4. `python ../godot-testing-debug/scripts/test_run.py` runs the unit tests when the project has any.
 For GPU-dependent visuals, ask the user to check the running game. Headless mode doesn't render.
 

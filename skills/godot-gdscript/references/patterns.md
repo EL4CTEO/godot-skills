@@ -14,7 +14,7 @@ signal depleted
 @export_group("Advanced")
 @export var regen_delay := 0.75
 
-var current: float = maximum:
+var current := 0.0:
 	set(value):
 		var clamped := clampf(value, 0.0, maximum)
 		if is_equal_approx(clamped, current):
@@ -25,6 +25,10 @@ var current: float = maximum:
 			depleted.emit()
 
 var _cooldown := 0.0
+
+
+func _ready() -> void:
+	current = maximum  # here, not in the initializer: exported values are assigned after initializers run
 
 
 func _physics_process(delta: float) -> void:

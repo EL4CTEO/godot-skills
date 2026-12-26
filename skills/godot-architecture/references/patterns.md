@@ -125,12 +125,15 @@ const VERSION := 2
 
 
 func save_game(slot: int, data: Dictionary) -> Error:
-	data["version"] = VERSION
-	var file := FileAccess.open(SAVE_PATH % slot, FileAccess.WRITE)
+	var path := SAVE_PATH % slot
+	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
-	file.store_string(JSON.stringify(data, "\t"))
-	return OK
+	var stored := file.store_string(JSON.stringify(data.merged({"version": VERSION}, true), "\t"))
+	file.close()
+	if not stored:
+		return ERR_FILE_CANT_WRITE
+	return DirAccess.rename_absolute(path + ".tmp", path)  # a crash while writing can't destroy the old save
 
 
 func load_game(slot: int) -> Dictionary:
@@ -161,10 +164,17 @@ public partial class SaveSystem : Node
 
     public sealed record SaveData(int Version, int Coins, string Level, float PlayTime);
 
-    public void Save(int slot, SaveData data)
+    public Error Save(int slot, SaveData data)
     {
-        using var file = FileAccess.Open(string.Format(CultureInfo.InvariantCulture, Path, slot), FileAccess.ModeFlags.Write);
-        file?.StoreString(JsonSerializer.Serialize(data)); // System.Text.Json is culture-invariant
+        string p = string.Format(CultureInfo.InvariantCulture, Path, slot);
+        using (var file = FileAccess.Open(p + ".tmp", FileAccess.ModeFlags.Write))
+        {
+            if (file is null)
+                return FileAccess.GetOpenError();
+            if (!file.StoreString(JsonSerializer.Serialize(data))) // System.Text.Json is culture-invariant
+                return Error.FileCantWrite;
+        }
+        return DirAccess.RenameAbsolute(p + ".tmp", p); // a crash while writing can't destroy the old save
     }
 
     public SaveData? Load(int slot)
@@ -175,7 +185,7 @@ public partial class SaveSystem : Node
 }
 ```
 
-## Settings with ConfigFile
+## Settings with ConfigFile (local file only: loading a `.cfg` can run code embedded in it)
 ```gdscript
 extends Node
 
@@ -204,10 +214,17 @@ signal progress(ratio: float)
 var _path := ""
 
 
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS  # also works from a paused menu
+	visible = false
+
+
 func change_scene(path: String) -> void:
+	if ResourceLoader.load_threaded_request(path, "PackedScene", true) != OK:
+		push_error("cannot load %s" % path)
+		return
 	_path = path
 	visible = true
-	ResourceLoader.load_threaded_request(path, "PackedScene", true)
 	set_process(true)
 
 

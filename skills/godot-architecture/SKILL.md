@@ -5,7 +5,7 @@ license: MIT
 compatibility: Godot 4.8+ (GDScript and C#).
 metadata:
   author: godot-agent-skills
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # Godot architecture (4.8)
@@ -53,7 +53,7 @@ C# autoloads work the same way. Expose `public static Events Instance` and set i
 ## Scenes, loading, saving
 - Switch scenes with `get_tree().change_scene_to_file(path)` / `change_scene_to_packed(ps)` / `change_scene_to_node(node)` (4.7). For large levels, load in the background with `ResourceLoader.load_threaded_request` behind a loading screen.
 - Settings go in `ConfigFile` at `user://settings.cfg`. Saves go in JSON (`JSON.stringify`/`JSON.parse_string`) or `FileAccess.store_var(data, false)` at `user://save_1.json`.
-- **Never `load()` `.tres`/`.res` files that users can edit or share as save files.** Resources can embed scripts, so this is arbitrary code execution. Use JSON or ConfigFile for anything that leaves the machine.
+- **Never `load()` `.tres`/`.res` files that users can edit or share as save files.** Resources can embed scripts, so this is arbitrary code execution. `ConfigFile` and `str_to_var()` can embed objects with scripts too. Use JSON for anything that leaves the machine.
 - Version every save file (`"version": 3`) and migrate on load.
 
 ## Mixed GDScript + C#

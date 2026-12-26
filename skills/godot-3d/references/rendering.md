@@ -110,6 +110,11 @@ func apply(quality: Quality, hdr: bool) -> void:
 		sun.shadow_contact_shadows_allow = quality != Quality.LOW
 	# 4.8 texture streaming: cap the best mip level streamed textures may reach (0 = full resolution)
 	TextureStreaming.min_lod_override = 2 if quality == Quality.LOW else 0
+	# Start from one known state, or a preset inherits leftovers (FSR, TAA) from the previous one
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	vp.scaling_3d_scale = 1.0
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+	vp.use_taa = false
 	match quality:
 		Quality.LOW:
 			vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
@@ -118,13 +123,10 @@ func apply(quality: Quality, hdr: bool) -> void:
 			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 			vp.mesh_lod_threshold = 4.0
 		Quality.MEDIUM:
-			vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-			vp.scaling_3d_scale = 1.0
 			vp.msaa_3d = Viewport.MSAA_2X
 			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
 			vp.mesh_lod_threshold = 2.0
 		Quality.HIGH:
-			vp.scaling_3d_scale = 1.0
 			vp.msaa_3d = Viewport.MSAA_4X
 			vp.use_taa = RenderingServer.get_current_rendering_method() == "forward_plus"
 			vp.mesh_lod_threshold = 1.0
@@ -139,7 +141,9 @@ public partial class GraphicsSettings : Node
     public void ApplyHigh(bool hdr)
     {
         Viewport vp = GetViewport();
+        vp.Scaling3DMode = Viewport.Scaling3DModeEnum.Bilinear;
         vp.Scaling3DScale = 1.0f;
+        vp.ScreenSpaceAA = Viewport.ScreenSpaceAAEnum.Disabled;
         vp.Msaa3D = Viewport.Msaa.Msaa4X;
         vp.UseTaa = RenderingServer.GetCurrentRenderingMethod() == "forward_plus";
         Window win = GetWindow();

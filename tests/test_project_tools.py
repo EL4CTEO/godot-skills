@@ -18,6 +18,23 @@ def _snippet(md_rel, heading):
     return FENCE.search(text, start).group(2)
 
 
+def _rules(r):
+    return {f["rule"]: f for f in r["findings"]}
+
+
+def test_migrate_scan_groups_by_rule():
+    p = TMP / f"many_{time.time_ns()}"
+    p.mkdir(parents=True)
+    (p / "project.godot").write_text("config_version=4\n", "utf-8")
+    (p / "a.gd").write_text("extends Node\n" + "onready var x = 1\n" * 30, "utf-8")
+    r = script("godot-migration", "migrate_scan", p)
+    f = _rules(r)["gd3-onready"]
+    assert r["count"] == 30 and f["count"] == 30 and len(f["at"]) == 10, r
+    assert f["at"][0] == "res://a.gd:2: onready var x = 1", f
+    r = script("godot-migration", "migrate_scan", p, "--rule", "gd3-onready", "--limit", "99")
+    assert len(r["findings"]) == 1 and len(r["findings"][0]["at"]) == 30, r
+
+
 def test_migrate_scan_godot3_project():
     p = TMP / f"g3_{time.time_ns()}"
     (p / "scripts").mkdir(parents=True)
@@ -33,8 +50,8 @@ def test_migrate_scan_godot3_project():
     assert not r["ok"] and r["project"]["godot"] == "3.x", r
     for rule in ("gd3-class-renames", "gd3-export", "gd3-onready", "gd3-move-and-slide-args", "gd3-yield",
                  "cs3-not-partial", "cs3-signal-delegate", "shader3-hint-color", "scene-format-2", "gd3-scene-types"):
-        assert rule in r["by_rule"], (rule, r["by_rule"])
-    assert not any(f["rule"] == "gd3-3d-suffix" for f in r["findings"]), "node path $Camera must not be flagged"
+        assert rule in _rules(r), (rule, _rules(r))
+    assert "gd3-3d-suffix" not in _rules(r), "node path $Camera must not be flagged"
     d = script("godot-migration", "migrate_scan", p, "--convert")  # dry run through the engine converter
     assert d["mode"] == "dry-run" and "would be converted" in d["summary"], d
     assert any("CharacterBody3D" in c for c in d["changes"]), d["changes"]
@@ -59,8 +76,8 @@ def test_migrate_scan_47_project():
     assert not r["ok"] and r["project"] == {"config_version": 5, "godot": "4.7", "csharp": True}, r
     for rule in ("world-callbacks-removed", "image-compress-astc", "spinbox-prefix-suffix", "main-screen-plugin",
                  "csproj-sdk-old", "csproj-tfm-old", "long-press-right-click"):
-        assert rule in r["by_rule"], (rule, r["by_rule"])
-    assert "custom-fullscreen-toggle" not in r["by_rule"], "the built-in action name must not be flagged"
+        assert rule in _rules(r), (rule, _rules(r))
+    assert "custom-fullscreen-toggle" not in _rules(r), "the built-in action name must not be flagged"
 
 
 def test_migrate_scan_clean_on_48_code():
@@ -125,11 +142,11 @@ def test_data_snippets_run():
     p = fixture("gd_project")
     (p / "gen").mkdir()
     files = {
-        "caves.gd": ("godot-procedural/references/patterns.md", "Cellular-automata caves"),
-        "bsp.gd": ("godot-procedural/references/patterns.md", "BSP dungeon"),
-        "poisson.gd": ("godot-procedural/references/patterns.md", "Poisson-disc scatter"),
-        "loot.gd": ("godot-procedural/references/patterns.md", "Weighted loot table"),
-        "bt.gd": ("godot-navigation-ai/references/patterns.md", "Minimal behavior tree"),
+        "caves.gd": ("godot-procedural/references/levels-2d.md", "Cellular-automata caves"),
+        "bsp.gd": ("godot-procedural/references/levels-2d.md", "BSP dungeon"),
+        "poisson.gd": ("godot-procedural/references/levels-2d.md", "Poisson-disc scatter"),
+        "loot.gd": ("godot-procedural/references/levels-2d.md", "Weighted loot table"),
+        "bt.gd": ("godot-navigation-ai/references/ai.md", "Minimal behavior tree"),
         "registry.gd": ("godot-modding-dlc/references/patterns.md", "Content registry"),
     }
     for name, (md, heading) in files.items():
@@ -180,6 +197,118 @@ func _init() -> void:
     assert res["gold"] > res["sword"] > 40, res
     assert res["bt"] == 2 and res["reg"] == 5, res  # RUNNING, registry round trip
     assert not [e for e in r.get("errors", []) if "error" in e.get("type", "")], r["errors"]
+
+
+def _run_check(p, source, name="check.gd"):
+    """Run a SceneTree script that prints 'RESULT {json}'; returns (json, run result)."""
+    (p / name).write_text(source, "utf-8")
+    script("godot-core", "run_godot", "import", cwd=p)
+    r = script("godot-core", "run_godot", "script", name, "--timeout", "120", cwd=p)
+    tail = r["stdout_tail"] if isinstance(r["stdout_tail"], list) else r["stdout_tail"].splitlines()
+    line = next((ln for ln in tail if ln.startswith("RESULT ")), None)
+    assert line, r
+    return json.loads(line[7:]), r
+
+
+def test_gameplay_snippets_behave():
+    """Story conditions, atomic saves, stamina start value, chunk normals: behavior, not just compilation."""
+    p = fixture("gd_project")
+    (p / "gen").mkdir()
+    for name, (md, heading) in {
+        "story.gd": ("godot-narrative/references/dialogue.md", "Story state"),
+        "save.gd": ("godot-architecture/references/patterns.md", "Save system"),
+        "stamina.gd": ("godot-gdscript/references/patterns.md", "Typed component"),
+        "chunks.gd": ("godot-procedural/references/terrain-3d.md", "Threaded chunk"),
+    }.items():
+        (p / "gen" / name).write_text(_snippet(md, heading), "utf-8")
+    res, r = _run_check(p, '''extends SceneTree
+
+func _initialize() -> void:
+	var story: Node = load("res://gen/story.gd").new()
+	var conds := {}
+	for c in ["not met_king", "gold >= 10", "gold >= 10 and not met_king", ""]:
+		conds[c] = [story.check(c)]
+	story.set_flag(&"gold", 12)
+	story.set_flag(&"met_king", true)
+	for c in conds:
+		conds[c].append(story.check(c))
+	story.free()
+	var save: Node = load("res://gen/save.gd").new()
+	var data := {"coins": 3}
+	var errs := [save.save_game(97, data), save.save_game(97, {"coins": 4})]
+	var loaded: Dictionary = save.load_game(97)
+	var leftovers := FileAccess.file_exists("user://save_97.json.tmp")
+	DirAccess.remove_absolute("user://save_97.json")
+	save.free()
+	var stamina: Node = load("res://gen/stamina.gd").new()
+	stamina.maximum = 250.0
+	root.add_child(stamina)
+	var chunks: Node3D = load("res://gen/chunks.gd").new()
+	var player := Node3D.new()
+	chunks.player = player
+	chunks.view_chunks = 1
+	root.add_child(player)
+	root.add_child(chunks)
+	for i in 30:
+		await process_frame
+	var normal_ok := false
+	if chunks.get_child_count() > 0:
+		var arrays: Array = (chunks.get_child(0).mesh as ArrayMesh).surface_get_arrays(0)
+		normal_ok = (arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array).size() == 289 and arrays[Mesh.ARRAY_NORMAL][0].y > 0.5
+	print("RESULT ", JSON.stringify({"conds": conds, "errs": errs, "coins": loaded.get("coins"), "mutated": data.has("version"),
+		"tmp": leftovers, "stamina": stamina.current, "chunks": chunks.get_child_count(), "normals": normal_ok}))
+	player.position.x = 500.0  # new chunks start, then the node leaves while workers run
+	await process_frame
+	chunks.queue_free()
+	quit()
+''')
+    assert res["conds"] == {"not met_king": [True, False], "gold >= 10": [False, True],
+                            "gold >= 10 and not met_king": [False, False], "": [True, True]}, res
+    assert res["errs"] == [0, 0] and res["coins"] == 4 and not res["mutated"] and not res["tmp"], res
+    assert res["stamina"] == 250 and res["chunks"] == 9 and res["normals"], res
+    assert r["ok"] and not r["errors"], r
+
+
+def test_mod_loader_order():
+    """The documented mod loader mounts dependencies first and explains what it skips."""
+    p = fixture("gd_project")
+    (p / "gen").mkdir()
+    (p / "gen" / "loader.gd").write_text(_snippet("godot-modding-dlc/references/patterns.md", "Mod loader"), "utf-8")
+    (p / "gen" / "registry.gd").write_text(_snippet("godot-modding-dlc/references/patterns.md", "Content registry"), "utf-8")
+    text = (p / "project.godot").read_text("utf-8")
+    (p / "project.godot").write_text(text.replace('config/name="GdFixture"', 'config/name="GdFixtureMods"'), "utf-8")
+    res, r = _run_check(p, '''extends SceneTree
+
+const MODS := {
+	"zt_a": {"id": "zt_a", "priority": 0, "depends": ["zt_b"]},
+	"zt_b": {"id": "zt_b", "priority": 9},
+	"zt_c": {"id": "zt_c", "depends": ["zt_missing"]},
+	"zt_d": {"id": "zt_d", "game_version": "99.0"},
+}
+
+func _initialize() -> void:
+	for id: String in MODS:
+		DirAccess.make_dir_recursive_absolute("user://mods/" + id)
+		var f := FileAccess.open("user://mods/%s/mod.json" % id, FileAccess.WRITE)
+		f.store_string(JSON.stringify(MODS[id]))
+		f.close()
+	var loader: GDScript = load("res://gen/loader.gd")
+	var first: Node = loader.new()
+	var before: int = first.loaded.size()
+	first.set_enabled(PackedStringArray(MODS.keys()))
+	first.free()
+	var mods: Node = loader.new()
+	print("RESULT ", JSON.stringify({"before": before, "loaded": mods.loaded, "problems": mods.problems}))
+	mods.free()
+	for id: String in MODS:
+		DirAccess.remove_absolute("user://mods/%s/mod.json" % id)
+		DirAccess.remove_absolute("user://mods/" + id)
+	DirAccess.remove_absolute("user://mods.cfg")
+	quit()
+''')
+    assert res["before"] == 0 and res["loaded"] == ["zt_b", "zt_a"], res
+    assert set(res["problems"]) == {"zt_c", "zt_d"} and "zt_missing" in res["problems"]["zt_c"], res
+    assert r["ok"] and not r["errors"], r
 
 
 def test_mod_pack_round_trip():

@@ -5,7 +5,7 @@ license: MIT
 compatibility: Godot 4.8+ (GDScript and C#).
 metadata:
   author: godot-agent-skills
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # Procedural Generation (4.8)
@@ -59,4 +59,6 @@ metadata:
 - Pity timers and "bags" (shuffle a list of outcomes and draw until it's empty) feel fairer than pure randomness.
 - Markov chains or syllable tables for names. Keep the generated strings out of translation files.
 
-Seeded noise maps, caves, BSP dungeon, Poisson disc, loot table, heightmap terrain and threaded chunks (compiled by the tests): [references/patterns.md](references/patterns.md)
+Code (compiled by the tests):
+- [references/levels-2d.md](references/levels-2d.md): seeded noise tile map, caves, BSP dungeon, Poisson-disc scatter, loot table
+- [references/terrain-3d.md](references/terrain-3d.md): heightmap mesh + collision, threaded chunk streaming, noise image (C#)

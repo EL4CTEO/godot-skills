@@ -12,7 +12,8 @@ Usage:
   python api_lookup.py @export_range | preload   GDScript annotations and built-in functions
   python api_lookup.py ProjectSettings.physics/3d/physics_engine   project setting: type + default
   python api_lookup.py --search await         find members whose name contains/regex-matches
-  flags: --full (whole description + code example)  --lang cs|gd (example language, default gd)
+  python api_lookup.py --search "RenderingServer\\.instance"   the same, inside one class
+  flags: --full (whole description + code example; nothing shortened for big classes)  --lang cs|gd (example language, default gd)
          --rebuild (refresh cache)  --limit N (search results, default 40)
 """
 import json
@@ -67,16 +68,20 @@ def plain(text, full=False, lang="gd"):
     return t
 
 
+def gd_type(t):
+    return re.sub(r"(?:enum|bitfield)::", "", t)
+
+
 def gd_sig(name, m, kind="method"):
     args = []
     for a in m.get("arguments", []):
-        s = f"{a['name']}: {a['type']}"
+        s = f"{a['name']}: {gd_type(a['type'])}"
         if "default_value" in a:
             s += f" = {a['default_value']}"
         args.append(s)
     if m.get("is_vararg"):
         args.append("...")
-    ret = m.get("return_value", {}).get("type") or m.get("return_type") or "void"
+    ret = gd_type(m.get("return_value", {}).get("type") or m.get("return_type") or "void")
     pre = ("static " if m.get("is_static") else "") + ("virtual " if m.get("is_virtual") else "")
     post = " const" if m.get("is_const") else ""
     if kind == "signal":
@@ -111,6 +116,9 @@ def split_args(s):
     return out
 
 
+CLASS_MAX = 6000  # characters of a class answer before it gets shortened
+
+
 def find_cs_xml(exe):
     d = pathlib.Path(exe).resolve().parent
     for c in (d / "GodotSharp/Api/Release/GodotSharp.xml", d.parent / "Resources/GodotSharp/Api/Release/GodotSharp.xml",
@@ -123,8 +131,7 @@ def find_cs_xml(exe):
 def build_index(exe, path):
     tmp = path.parent / "dump"
     tmp.mkdir(parents=True, exist_ok=True)
-    r = run(["--dump-extension-api-with-docs"], exe=exe, timeout=300, headless=True, project=None) \
-        if False else _dump(exe, tmp)
+    _dump(exe, tmp)
     api = json.loads((tmp / "extension_api.json").read_text("utf-8"))
     idx = {"version": api["header"]["version_full_name"], "classes": {}, "cs": {}}
     singletons = {s["name"] for s in api.get("singletons", [])}
@@ -404,7 +411,8 @@ def describe_member(idx, cls, member, full, lang):
         res["gd"] = gd_sig(name, m)
         res["cs"] = cs_members(idx, owner, name, "M")
     elif kind == "property":
-        res["gd"] = f"{name}: {prop_type(idx, owner, m)}" + (f" = {m['default']}" if m.get("default") is not None else "")             + (f"  (set {m['setter']}/get {m['getter']})" if m.get("setter") else "")
+        res["gd"] = f"{name}: {prop_type(idx, owner, m)}" + (f" = {m['default']}" if m.get("default") is not None else "") \
+            + (f"  (set {m['setter']}/get {m['getter']})" if m.get("setter") else "")
         res["cs"] = cs_members(idx, owner, name, "P")
     elif kind == "signal":
         res["gd"] = gd_sig(name, m, "signal")
@@ -450,7 +458,7 @@ def describe_class(idx, cls, full, lang):
         res["hint"] = "query ProjectSettings.<section/key> or --search <word>"
     res["properties"] = [f"{n}: {prop_type(idx, cls, p)}" for n, p in c["properties"].items() if "/" not in n]
     if cls != "ProjectSettings":  # import options etc. ("meshes/generate_lods")
-        res["options"] = [f"{n}: {p.get('type')} = {p.get('default')}" for n, p in c["properties"].items() if "/" in n]
+        res["options"] = [f"{n}: {p.get('type')}" + (f" = {p['default']}" if p.get("default") else "") for n, p in c["properties"].items() if "/" in n]
     accessors = {p.get(k) for p in c["properties"].values() for k in ("setter", "getter")}
     res["methods"] = [n + ("*" if m.get("is_virtual") else "") + (" (deprecated)" if m.get("deprecated") else "")
                       for n, m in c["methods"].items() if n not in accessors]
@@ -464,6 +472,13 @@ def describe_class(idx, cls, full, lang):
     else:
         res["constants_count"] = len(c["constants"])
     res["note"] = "* = virtual. Property accessors and parent members omitted; query Class.member for signatures."
+    if not full and len(json.dumps(res)) > CLASS_MAX:  # big classes: names only, details on demand
+        res["enums"] = list(c["enums"])
+        if len(json.dumps(res)) > CLASS_MAX:
+            res["methods"] = f"{len(res['methods'])} methods"
+            res["note"] = f'Shortened: search with --search "{cls}\\.word", or --full for everything.'
+        else:
+            res["note"] += " Enum values: query Class.EnumName."
     return {k: v for k, v in res.items() if v not in ([], {}, None, "")}
 
 
@@ -475,10 +490,13 @@ def search(idx, term, limit):
     for cn, c in idx["classes"].items():
         if (rx.search(cn) if rx else low in cn.lower()):
             hits.append(cn)
+        accessors = {p.get(k) for p in c["properties"].values() for k in ("setter", "getter")}
         for t in ("methods", "properties", "signals", "annotations"):
             for n in c.get(t, {}):
+                if t == "methods" and n in accessors:  # the property itself is listed
+                    continue
                 nl = n.lower()
-                if (rx.search(n) if rx else (low in nl or snake in nl)):
+                if (rx.search(n) or ("." in term and rx.search(f"{cn}.{n}")) if rx else (low in nl or snake in nl)):
                     hits.append(f"{cn}.{n}")
     return {"ok": True, "query": term, "count": len(hits), "hits": hits[:limit]}
 

@@ -5,8 +5,8 @@
 extends Node
 
 ## Autoload "Mods", placed FIRST in the autoload list. Layout per mod:
-##   <mods dir>/<id>.pck or <id>.zip  containing res://mods/<id>/mod.cfg and res://mods/<id>/main.gd
-##   or a plain folder <mods dir>/<id>/ with mod.cfg + data files (data-only mod).
+##   <mods dir>/<id>.pck or <id>.zip  containing res://mods/<id>/mod.json and res://mods/<id>/main.gd
+##   or a plain folder <mods dir>/<id>/ with mod.json + data files (data-only mod).
 
 signal mods_loaded(loaded: PackedStringArray)
 
@@ -24,14 +24,12 @@ func _init() -> void:
 	for dir in _mod_dirs():
 		_discover(dir, enabled)
 	manifests.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.priority < b.priority)
-	for m in manifests:
-		_mount(m)
+	_mount_all()
 
 
 func _ready() -> void:
-	for m in manifests:
-		if m.id in loaded:
-			_run_entry(m)
+	for id in loaded:  # dependencies come first
+		_run_entry(id)
 	mods_loaded.emit(loaded)
 
 
@@ -57,9 +55,9 @@ func _discover(dir: String, enabled: PackedStringArray) -> void:
 		if file_name.get_extension() in ["pck", "zip"]:
 			_add(_read_manifest_from_pack(dir.path_join(file_name)), dir.path_join(file_name), enabled)
 	for sub in DirAccess.get_directories_at(dir):
-		var cfg := ConfigFile.new()
-		if cfg.load(dir.path_join(sub).path_join("mod.cfg")) == OK:
-			_add(_manifest_from_cfg(cfg), dir.path_join(sub), enabled)
+		var manifest := dir.path_join(sub).path_join("mod.json")
+		if FileAccess.file_exists(manifest):
+			_add(_parse_manifest(FileAccess.get_file_as_string(manifest)), dir.path_join(sub), enabled)
 
 
 func _read_manifest_from_pack(path: String) -> Dictionary:
@@ -69,30 +67,37 @@ func _read_manifest_from_pack(path: String) -> Dictionary:
 	var zip := ZIPReader.new()
 	if zip.open(path) != OK:
 		return {}
-	var cfg_path := ""
+	var text := ""
 	for f in zip.get_files():
-		if f.ends_with("mod.cfg"):
-			cfg_path = f
-	var cfg := ConfigFile.new()
-	var ok := cfg_path != "" and cfg.parse(zip.read_file(cfg_path).get_string_from_utf8()) == OK
+		if f.ends_with("/mod.json"):
+			text = zip.read_file(f).get_string_from_utf8()
 	zip.close()
-	return _manifest_from_cfg(cfg) if ok else {}
+	return _parse_manifest(text)
 
 
-func _manifest_from_cfg(cfg: ConfigFile) -> Dictionary:
+## JSON on purpose: loading a ConfigFile, .tres or .tscn can run code embedded in it, and this runs
+## for every mod found, before the player enables it.
+func _parse_manifest(text: String) -> Dictionary:
+	var data: Variant = JSON.parse_string(text) if not text.is_empty() else null
+	if data is not Dictionary:
+		return {}
+	var depends := PackedStringArray()
+	if data.get("depends") is Array:
+		for dep: Variant in data["depends"]:
+			depends.append(str(dep))
 	return {
-		"id": str(cfg.get_value("mod", "id", "")),
-		"name": str(cfg.get_value("mod", "name", "")),
-		"version": str(cfg.get_value("mod", "version", "0")),
-		"game_version": str(cfg.get_value("mod", "game_version", "")),
-		"priority": int(cfg.get_value("mod", "priority", 0)),
-		"depends": PackedStringArray(cfg.get_value("mod", "depends", PackedStringArray())),
+		"id": str(data.get("id", "")),
+		"name": str(data.get("name", "")),
+		"version": str(data.get("version", "0")),
+		"game_version": str(data.get("game_version", "")),
+		"priority": int(data["priority"]) if data.get("priority") is float else 0,
+		"depends": depends,
 	}
 
 
 func _add(m: Dictionary, path: String, enabled: PackedStringArray) -> void:
-	if m.is_empty() or str(m.id).is_empty():
-		problems[path.get_file()] = "missing or invalid mod.cfg"
+	if m.is_empty() or not str(m.id).is_valid_filename():
+		problems[path.get_file()] = "missing or invalid mod.json"
 		return
 	if not (m.id in enabled):
 		return
@@ -103,11 +108,22 @@ func _add(m: Dictionary, path: String, enabled: PackedStringArray) -> void:
 	manifests.append(m)
 
 
+func _mount_all() -> void:
+	# Repeated passes put every dependency before the mods that need it; otherwise priority order.
+	var waiting := manifests.duplicate()
+	var progress := true
+	while progress:
+		progress = false
+		for m: Dictionary in waiting.duplicate():
+			if Array(m.depends).all(func(dep: String) -> bool: return dep in loaded):
+				waiting.erase(m)
+				_mount(m)
+				progress = true
+	for m: Dictionary in waiting:
+		problems[m.id] = "missing or failed dependency (needs %s)" % ", ".join(m.depends)
+
+
 func _mount(m: Dictionary) -> void:
-	for dep in m.depends:
-		if not (dep in loaded):
-			problems[m.id] = "missing dependency %s" % dep
-			return
 	var path: String = m.path
 	if path.get_extension() in ["pck", "zip"]:
 		if not ProjectSettings.load_resource_pack(path, true):
@@ -116,13 +132,13 @@ func _mount(m: Dictionary) -> void:
 	loaded.append(m.id)
 
 
-func _run_entry(m: Dictionary) -> void:
-	var entry := "res://mods/%s/main.gd" % m.id
+func _run_entry(id: String) -> void:
+	var entry := "res://mods/%s/main.gd" % id
 	if not ResourceLoader.exists(entry):
 		return  # data-only mod
 	var script := load(entry) as GDScript
 	if script == null:
-		problems[m.id] = "main.gd failed to load"
+		problems[id] = "main.gd failed to load"
 		return
 	var instance: Object = script.new()
 	if instance.has_method(&"_mod_init"):
@@ -227,16 +243,17 @@ func export_level_pack(mod_id: String, level_tscn: String, thumbnail_png: String
 	if err != OK:
 		return err
 	var base := "res://mods/%s/" % mod_id
-	var cfg := ConfigFile.new()
-	cfg.set_value("mod", "id", mod_id)
-	cfg.set_value("mod", "version", "1")
-	var cfg_tmp := "user://_tmp_mod.cfg"
-	cfg.save(cfg_tmp)
-	packer.add_file(base + "mod.cfg", cfg_tmp)
+	var manifest_tmp := "user://_tmp_mod.json"
+	var file := FileAccess.open(manifest_tmp, FileAccess.WRITE)
+	if file == null:
+		return FileAccess.get_open_error()
+	file.store_string(JSON.stringify({"id": mod_id, "version": "1"}))
+	file.close()
+	packer.add_file(base + "mod.json", manifest_tmp)
 	packer.add_file(base + "level.tscn", level_tscn)
 	packer.add_file(base + "thumb.png", thumbnail_png)
 	err = packer.flush()
-	DirAccess.remove_absolute(cfg_tmp)
+	DirAccess.remove_absolute(manifest_tmp)
 	return err
 ```
 

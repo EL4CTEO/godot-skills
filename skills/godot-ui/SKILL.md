@@ -5,7 +5,7 @@ license: MIT
 compatibility: Godot 4.8+ (GDScript and C#).
 metadata:
   author: godot-agent-skills
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # UI (4.8)
@@ -48,7 +48,7 @@ Standard controls are announced automatically, on Android and iOS too since 4.8.
 
 ## HUD over 3D and world-space UI
 - HUD: a `CanvasLayer` with your Control tree, so it ignores the camera.
-- World-space health bars: either `Label3D`/`Sprite3D` (billboard), or a `SubViewport` holding Controls rendered to a `ViewportTexture` on a quad. Projecting a 3D point with `camera.unproject_position()` onto a 2D control is also cheap.
+- World-space health bars: either `Label3D`/`Sprite3D` (billboard), or a `SubViewport` holding Controls rendered to a `ViewportTexture` on a quad. Projecting a 3D point with `camera.unproject_position()` onto a 2D control is also cheap (code in `godot-3d`, gameplay reference).
 
 ## Common mistakes
 - Setting `position`/`size` on children of containers (it gets overwritten). Use size flags, minimum size or offset transforms instead.
@@ -56,4 +56,4 @@ Standard controls are announced automatically, on Android and iOS too since 4.8.
 - Menus that can't be closed or navigated without a mouse.
 - Hard-coded strings in code that never pass through `tr()`.
 
-Menu focus with theme sounds, safe area, inventory drag and drop, fuzzy search list, fit-to-box text, health bar over 3D, C# settings screen (compiled by the tests): [references/patterns.md](references/patterns.md)
+Menu focus with theme sounds, safe area, inventory drag and drop, fuzzy search list, fit-to-box text, C# settings screen (compiled by the tests): [references/patterns.md](references/patterns.md)

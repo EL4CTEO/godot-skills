@@ -1,3 +1,4 @@
+import json
 from run_all import fixture, script
 
 
@@ -77,3 +78,50 @@ def test_scene_edit_script_using_autoload_attaches():
     assert r["ok"] and "script=res://scripts/main.gd" in r["tree"][0], r
     wrong = '{"scene":"res://scenes/m3.tscn","root":{"type":"Node3D","script":"res://scripts/main.gd"}}'
     assert not script("godot-core", "scene_edit", wrong, cwd=p)["ok"]
+
+
+def test_smoke_locates_engine_errors_in_scripts():
+    """push_error and engine-side failures (missing node, ...) must fail the smoke run at the script line."""
+    p = fixture("gd_project")
+    (p / "scripts" / "main.gd").write_text(
+        'extends Node2D\n\n\nfunc _ready() -> void:\n\tpush_error("boom")\n\tget_node("Nope")\n', "utf-8")
+    r = script("godot-core", "run_godot", "smoke", "--frames", "5", cwd=p)
+    found = {(e.get("file"), e.get("line")) for e in r["errors"]}
+    assert not r["ok"] and found == {("res://scripts/main.gd", 5), ("res://scripts/main.gd", 6)}, r
+
+
+def test_project_inspect_reads_48_input_format():
+    p = fixture("gd_project")
+    text = (p / "project.godot").read_text("utf-8")
+    one_line = '"physical_keycode":32,'
+    assert one_line in text
+    (p / "project.godot").write_text(text.replace(one_line, '\n"physical_keycode": 32,\n'), "utf-8")
+    assert "Space" in script("godot-core", "project_inspect", cwd=p)["input"]["jump"]
+
+
+def test_scene_edit_node_refs_typed_arrays_and_3d_move():
+    p = fixture("gd_project")
+    (p / "scripts" / "stats.gd").write_text("class_name Stats\nextends Resource\n@export var hp := 1\n", "utf-8")
+    (p / "scripts" / "holder.gd").write_text(
+        "extends Node3D\n@export var target: Node3D\n@export var stats: Array[Stats] = []\n@export var nums: Array[int] = []\n", "utf-8")
+    script("godot-core", "run_godot", "import", cwd=p)
+    spec = {"scene": "res://h.tscn", "root": {"type": "Node3D", "name": "R", "script": "res://scripts/holder.gd"}, "ops": [
+        {"op": "add", "type": "Node3D", "name": "A", "props": {"position": [5, 0, 0]}},
+        {"op": "add", "type": "Node3D", "name": "B", "props": {"position": [1, 1, 1]}},
+        {"op": "add", "parent": "A", "type": "Node3D", "name": "C", "props": {"position": [1, 2, 3]}},
+        {"op": "move", "node": "A/C", "parent": "B"},
+        {"op": "set", "node": ".", "props": {"target": {"node": "B/C"}, "stats": [{"new": "Stats", "hp": 7}], "nums": [1, 2]}}]}
+    r = script("godot-core", "scene_edit", json.dumps(spec), cwd=p)
+    text = (p / "h.tscn").read_text("utf-8")
+    assert r["ok"], r
+    assert 'target = NodePath("B/C")' in text and "hp = 7" in text and "Array[int]([1, 2])" in text, text
+    assert "0, 0, 1, 5, 1, 2)" in text, text  # global position kept: (5,0,0) + (1,2,3) - (1,1,1)
+    bad = {"scene": "res://h.tscn", "ops": [{"op": "set", "node": ".", "props": {"nums": ["x"]}}]}
+    assert not script("godot-core", "scene_edit", json.dumps(bad), cwd=p)["saved"]
+
+
+def test_api_lookup_shortens_big_classes():
+    r = script("godot-core", "api_lookup", "RenderingServer")
+    assert len(json.dumps(r)) < 6000 and "--search" in r["note"], r
+    s = script("godot-core", "api_lookup", "--search", r"RenderingServer\.instance_geometry")
+    assert s["count"] > 5 and all(h.startswith("RenderingServer.") for h in s["hits"]), s

@@ -62,20 +62,4 @@ Every name on the right exists in 4.8. Confirm anything not listed here with `ap
 | `is_a_parent_of` | `is_ancestor_of` |
 | `.tscn` with `format=2` | `format=3`. Scenes saved in 4.6+ carry `unique_id=` on nodes, and `load_steps` is gone |
 
-## 4.x changes old 4.x code still trips on
-- `Resource.duplicate(true)` no longer deep-copies external sub-resources (4.5). Use `duplicate_deep()`.
-- `Node.get_rpc_config` became `get_node_rpc_config` (4.5).
-- `StreamPeerTCP.poll/get_status` and `TCPServer.is_connection_available/stop` moved to their base classes `StreamPeerSocket`/`SocketServer` (4.6). GDScript calls still work, but C# binaries must be rebuilt.
-- `AnimationPlayer.current_animation`/`assigned_animation`/`autoplay` became `StringName` (4.6). This breaks C# code.
-- BlendSpace1D/2D `sync` (bool) became `sync_mode` (enum) (4.7).
-- `RichTextLabel.add_image(..., width_in_percent)` became a `width_unit: ImageUnit` argument (4.7).
-- In 4.7, a GDScript override of a method with a typed return must itself return on every path (`return null` where needed).
-- In 4.7, keyboard and mouse events report `InputEvent.DEVICE_ID_KEYBOARD`/`DEVICE_ID_MOUSE` instead of `0`.
-- C# projects need `net10.0` and `Godot.NET.Sdk/4.8.0` (4.8). A csproj with `net8.0` no longer builds.
-- `Node3D._enter_world`/`_exit_world` were removed (4.8). Use `NOTIFICATION_ENTER_WORLD`/`NOTIFICATION_EXIT_WORLD` in `_notification`.
-- `Image.compress(mode, source, astc_format)`: the third argument is an `Image.CompressProfile` (4.8).
-- `ClassDB.can_instantiate("MyScriptClass")` is false for `class_name` scripts (4.8). Use `ProjectSettings.get_global_class_list()`.
-- Editor main screens: `_has_main_screen()` + `get_editor_main_screen()` are deprecated (4.8). Add an `EditorDock` with `default_slot = EditorDock.DOCK_SLOT_MAIN_SCREEN`.
-- `SpinBox.prefix`/`suffix` are deprecated (4.8): `spin.format = "%d px"`.
-- Don't write your own Alt+Enter fullscreen toggle: 4.8 has one (action `ui_toggle_fullscreen`).
-- `"""docstring"""` at the top of a function is not a comment: 4.8 warns about the standalone expression. Use `##` doc comments.
+Renames and behavior changes between 4.x versions: [whats-new.md](whats-new.md), "Breaking / behavior" of each version.

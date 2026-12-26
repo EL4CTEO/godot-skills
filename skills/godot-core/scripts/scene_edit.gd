@@ -147,7 +147,13 @@ func _op(op: Dictionary) -> void:
 			var n := _node(op.get("node", ""))
 			var p := _node(op.get("parent", "."))
 			if n and p and n != scene_root:
-				n.reparent(p, op.get("keep_global", true))
+				if n is Node3D and op.get("keep_global", true):
+					# Node3D.reparent() needs the tree for global transforms, and this scene isn't in it.
+					var xform := _root_space(n)
+					n.reparent(p, false)
+					(n as Node3D).transform = _root_space(p).affine_inverse() * xform
+				else:
+					n.reparent(p, op.get("keep_global", true))
 				_own(n)
 				if op.has("index"):
 					p.move_child(n, int(op["index"]))
@@ -174,6 +180,16 @@ func _op(op: Dictionary) -> void:
 			errors.append("unknown op: %s" % op.get("op", ""))
 
 
+func _root_space(n: Node) -> Transform3D:
+	var xform := Transform3D()
+	while n is Node3D:
+		xform = (n as Node3D).transform * xform
+		if n == scene_root or (n as Node3D).top_level:
+			break
+		n = n.get_parent()
+	return xform
+
+
 func _set_props(obj: Object, props: Dictionary) -> void:
 	for key: String in props:
 		var hint := _prop_info(obj, key)
@@ -182,13 +198,46 @@ func _set_props(obj: Object, props: Dictionary) -> void:
 			continue
 		var want := int(hint.get("type", TYPE_NIL))
 		var v: Variant = _convert(props[key], want)
-		if want not in [TYPE_NIL, typeof(v)] and not (want == TYPE_FLOAT and v is int) 				and not (want == TYPE_OBJECT and v == null):
+		if v is Array and want == TYPE_ARRAY:
+			v = _typed_array(obj.get(key), v)
+			if v == null:
+				errors.append("%s.%s: element of the wrong type in %s" % [obj.get_class(), key, str(props[key])])
+				continue
+		var same := want in [TYPE_NIL, typeof(v)] or (want == TYPE_FLOAT and v is int) or (want == TYPE_OBJECT and v == null)
+		if not same:
 			errors.append("%s.%s expects %s, got %s (%s)" % [obj.get_class(), key, type_string(want), type_string(typeof(v)), str(props[key])])
 			continue
 		if key.contains(":"):
 			obj.set_indexed(NodePath(key), v)
 		else:
 			obj.set(key, v)
+
+
+func _typed_array(current: Variant, values: Array) -> Variant:
+	# Setting an untyped array on an Array[T] property is silently ignored: convert it first.
+	if not (current is Array and (current as Array).is_typed()):
+		return values
+	var out: Array = (current as Array).duplicate()
+	out.clear()
+	for v in values:
+		var item: Variant = _convert(v, out.get_typed_builtin())
+		if out.get_typed_builtin() == TYPE_OBJECT:
+			if item != null and not (item is Object and _is_a(item, out)):
+				return null
+		elif typeof(item) != out.get_typed_builtin():
+			return null
+		out.append(item)
+	return out
+
+
+func _is_a(item: Object, typed: Array) -> bool:
+	var want_script: Script = typed.get_typed_script()
+	if want_script == null:
+		return item.is_class(typed.get_typed_class_name())
+	var s: Script = item.get_script()
+	while s != null and s != want_script:
+		s = s.get_base_script()
+	return s != null
 
 
 func _prop_info(obj: Object, key: String) -> Dictionary:
@@ -199,10 +248,14 @@ func _prop_info(obj: Object, key: String) -> Dictionary:
 
 
 func _convert(v: Variant, type: int) -> Variant:
+	if v is Dictionary and v.size() == 1 and v.has("node") and type in [TYPE_OBJECT, TYPE_NIL]:
+		return _node(v["node"])  # exported Node reference
 	if v is Dictionary and (v.has("new") or v.has("load")):
 		if v.has("load"):
 			return load(v["load"])
-		var res: Object = ClassDB.instantiate(v["new"])
+		var res: Object = _new_resource(str(v["new"]))
+		if res == null:
+			return null
 		var rest: Dictionary = v.duplicate()
 		rest.erase("new")
 		_set_props(res, rest)
@@ -221,15 +274,37 @@ func _convert(v: Variant, type: int) -> Variant:
 		return type_convert(_vec(v, type), type)
 	if v is float and type == TYPE_INT:
 		return int(v)
+	if v is Array and type in [TYPE_ARRAY, TYPE_NIL]:
+		return v.map(func(item: Variant) -> Variant: return _convert(item, TYPE_NIL) if item is Dictionary else item)
+	if v is Array and type >= TYPE_PACKED_BYTE_ARRAY and type < TYPE_MAX:
+		if type in [TYPE_PACKED_VECTOR2_ARRAY, TYPE_PACKED_VECTOR3_ARRAY, TYPE_PACKED_COLOR_ARRAY]:
+			var item_type: int = {TYPE_PACKED_VECTOR2_ARRAY: TYPE_VECTOR2, TYPE_PACKED_VECTOR3_ARRAY: TYPE_VECTOR3,
+					TYPE_PACKED_COLOR_ARRAY: TYPE_COLOR}[type]
+			v = v.map(func(item: Variant) -> Variant: return _convert(item, item_type))
+		return type_convert(v, type)
 	return v
+
+
+func _new_resource(type: String) -> Object:
+	if ClassDB.class_exists(type):
+		if ClassDB.can_instantiate(type):
+			return ClassDB.instantiate(type)
+	else:  # a class_name Resource of the project, or a script path
+		var path := type
+		for c in ProjectSettings.get_global_class_list():
+			if c["class"] == type:
+				path = c["path"]
+		var s: Script = load(path) if ResourceLoader.exists(path) else null
+		if s != null and s.can_instantiate():
+			return s.new()
+	errors.append("cannot create resource %s" % type)
+	return null
 
 
 func _eval(code: String) -> Variant:
 	# Any GDScript expression: Vector3(1, 2, 3), Color.RED, Vector3.UP * 2, deg_to_rad(90)
 	var s := GDScript.new()
-	s.source_code = "static func v() -> Variant:
-	return %s
-" % code
+	s.source_code = "static func v() -> Variant:\n\treturn %s\n" % code
 	if s.reload() != OK:
 		errors.append("cannot parse value: %s" % code)
 		return code

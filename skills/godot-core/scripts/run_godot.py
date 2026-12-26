@@ -5,6 +5,7 @@ Usage:
   python run_godot.py version                          engine path + version (+ .NET or not)
   python run_godot.py import [--project DIR]           import assets, build class_name cache (.godot/)
   python run_godot.py smoke [SCENE] [--frames 120]     run main scene (or SCENE) headless N frames, report errors
+                                                       (imports first when the class cache is stale)
   python run_godot.py script FILE.gd [--project DIR] [-- user args]   run an `extends SceneTree` script
   python run_godot.py raw [--project DIR] -- <godot args>             anything else
   common: --project DIR (default: nearest project.godot above cwd)  --timeout S (default 300)
@@ -15,7 +16,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _godotx import emit, find_project, godot_or_exit, is_mono, parse_messages, project_or_exit, run, version  # noqa: E402
+from _godotx import emit, find_project, godot_or_exit, import_needed, is_mono, parse_messages, project_or_exit, run, version  # noqa: E402
 
 
 def opts(argv):
@@ -38,7 +39,7 @@ def report(r, tail, extra=None):
     msgs = parse_messages(text)
     lines = [ln for ln in r["out"].splitlines() if ln.strip() and not ln.startswith("Godot Engine v")
              and "GDScript backtrace" not in ln and not ln.startswith("       [")]
-    res = {"ok": r["rc"] == 0 and not any(m["type"] in ("error", "script_error") for m in msgs), "rc": r["rc"],
+    res = {"ok": r["rc"] == 0 and not any("error" in m["type"] for m in msgs), "rc": r["rc"],
            "errors": [m for m in msgs if "error" in m["type"]][:40],
            "warnings": [m for m in msgs if "warning" in m["type"]][:20], "stdout_tail": lines[-tail:]}
     if r["err"].startswith("timeout"):
@@ -62,6 +63,8 @@ def main(argv):
         res = report(r, 5)
         res["class_cache"] = os.path.isfile(os.path.join(proj, ".godot", "global_script_class_cache.cfg"))
     elif cmd == "smoke":
+        if import_needed(proj):
+            run(["--import"], project=proj, timeout=600)
         args = ["--quit-after", str(o["frames"])] + o["pos"][:1]
         res = report(run(args, project=proj, timeout=o["timeout"]), o["tail"], {"frames": o["frames"]})
     elif cmd == "script":

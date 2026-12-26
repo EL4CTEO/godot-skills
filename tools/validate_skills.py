@@ -2,7 +2,7 @@
 """Lint skills against the Agent Skills spec + this repo's token budgets.
 
 Checks: frontmatter (name/description rules, name == dir), SKILL.md <= 500 lines and
-token budget, relative links resolve, scripts compile with a Usage docstring, every
+token budget, references <= ~3k tokens (split by topic), relative links resolve, scripts compile with a Usage docstring, every
 reference file is linked from its SKILL.md, _godotx copies in sync.
 Usage: python tools/validate_skills.py [--strict]   (--strict: warnings fail too)
 """
@@ -15,6 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 DESC_TARGET, DESC_MAX = 400, 1024
 TOK_WARN, TOK_MAX, LINES_MAX = 3000, 5000, 500
+REF_WARN = 3000  # agents read a reference whole: split bigger ones by topic
 LINK_RE = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
 QUOTED_SCALAR = r""""(?:[^"\\]|\\.)*"|'(?:[^']|'')*'"""
 FIELD_RE = re.compile(rf"^({QUOTED_SCALAR}|[\w.-]+)[ \t]*:[ \t]*(.*)$")
@@ -134,12 +135,17 @@ def check_skill(d, errs, warns):
     for ref in d.glob("references/*.md"):
         if f"references/{ref.name}" not in skill_text:
             warns.append(f"{ref.relative_to(ROOT)}: not linked from SKILL.md (agents won't find it)")
+        n_ref = tokens(ref.read_text("utf-8"))
+        if n_ref > REF_WARN:
+            warns.append(f"{ref.relative_to(ROOT)}: ~{n_ref} tokens > {REF_WARN} (split it by topic)")
     return n_tok
 
 
 def main():
     errs, warns, rows = [], [], []
-    skills = sorted(p for p in (ROOT / "skills").iterdir() if p.is_dir())
+    # a folder that only holds __pycache__ is what git leaves behind when a skill is removed
+    skills = sorted(p for p in (ROOT / "skills").iterdir() if p.is_dir()
+                    and any(f.is_file() and f.parent.name != "__pycache__" for f in p.rglob("*")))
     for d in skills:
         rows.append((d.name, check_skill(d, errs, warns)))
     shared = (ROOT / "shared" / "_godotx.py").read_bytes()

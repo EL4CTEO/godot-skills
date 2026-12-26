@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.1.0
+Scripts
+- `run_godot.py`: `push_error`, missing nodes and other errors raised inside the engine now fail the smoke run and point at the script line that caused them (they were dropped). Imports first when a `class_name` changed.
+- `gd_check.py`, `shader_check.py`: a path that doesn't exist is an error, not a clean check. `gd_check.py` re-imports only when needed, so repeated checks take under a second.
+- `test_run.py` picks up new `class_name`s and never reports results of an earlier run. `export.py` ignores files left by an earlier export and has `--patches`.
+- `scene_edit.py`: moving a Node3D keeps its global transform, typed arrays are saved (they were silently lost), exported Node references with `{"node": "Path"}`, `class_name` Resources in `{"new": ...}`.
+- `project_inspect.py` reads the input map as 4.8 writes it.
+- Fewer tokens: `migrate_scan.py` groups findings by rule (**output format changed**: `findings[].at` lists the locations, `by_rule` is gone), and `api_lookup.py` shortens very big classes and lists no accessors in searches.
+
+Installers
+- `npx ... --agent a,b` and `--skills a,b` work on Windows. Unknown skill names are an error. Leftover folders without a `SKILL.md` and `__pycache__` are no longer installed.
+
+Skills
+- Security: `ConfigFile` and `str_to_var()` can run embedded scripts, so they are no longer described as safe for shared files. The mod loader reads `mod.json` instead of `mod.cfg`, and mounts dependencies first.
+- Fixed examples that compiled but misbehaved: camera shakes (noise too slow), juicy button, 2D hit flash and outline (color squared, modulate lost), story conditions with unset flags, dialogue choices focus, Tween cutscene that always ran into its timeout, AnimationTree paths, graphics presets, enemies that never turned, chunk normals and shutdown, inventory icon, C# volume slider, menu focus, Stamina start value, scene manager. Saves are written atomically.
+- Smaller loads: the largest references are split by topic (navigation / enemy AI, 2D levels / 3D terrain, dialogue / quests), duplicates are gone and the routing list in `godot-core` is shorter.
+- CI workflow uses the current GitHub Actions versions (Node.js 24).
+- `validate_skills.py` warns about references over ~3k tokens.
+
 ## 2.0.0
 Godot 4.8. For Godot 4.7 projects keep using 1.1.2.
 - Every skill, script and code example is updated to and tested on Godot 4.8 stable. C# uses `Godot.NET.Sdk/4.8.0` with `net10.0` (.NET 10 SDK).

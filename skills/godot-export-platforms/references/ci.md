@@ -15,15 +15,15 @@ jobs:
   export:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { lfs: true }
 
-      - uses: actions/setup-dotnet@v4          # only for C# projects
+      - uses: actions/setup-dotnet@v6          # only for C# projects
         with: { dotnet-version: "10.0.x" }   # Godot 4.8 needs .NET 10
 
       - name: Cache Godot + templates
         id: cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/godot
@@ -67,7 +67,7 @@ jobs:
           python3 .agents/skills/godot-export-platforms/scripts/export.py "Linux" --out build/linux/game.x86_64
           python3 .agents/skills/godot-export-platforms/scripts/export.py "Windows Desktop" --out build/windows/game.exe
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: builds, path: build/ }
 ```
 

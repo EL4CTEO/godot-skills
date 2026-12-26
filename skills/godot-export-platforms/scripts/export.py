@@ -3,8 +3,9 @@
 
 Usage:
   python export.py --list [--project DIR]                  presets (name, platform, path) + template status
-  python export.py "Windows Desktop" [--debug|--pack|--patch] [--out PATH] [--project DIR] [--timeout S]
+  python export.py "Windows Desktop" [--debug|--pack|--patch [--patches a.pck,b.pck]] [--out PATH] [--project DIR] [--timeout S]
       default mode is --export-release. --out overrides the preset's export_path.
+      --patches lists the base packs for --patch (default: the preset's own list).
       C# projects are built by the export itself (needs the .NET SDK).
 Output: {"ok", "preset", "out", "bytes", "errors": [...], "seconds"}
 """
@@ -64,11 +65,12 @@ def main(argv):
     tdir = templates_dir(exe)
     tinfo = {"dir": str(tdir), "installed": bool(tdir and tdir.is_dir() and any(tdir.iterdir()))}
     ps = presets(root)
-    if argv[0] == "--list":
+    if "--list" in argv:
         emit({"ok": True, "presets": ps, "templates": tinfo,
               "hint": None if ps else "no export_presets.cfg: add presets in the editor (Project > Export) or write one"})
         return 0
-    name = argv[0]
+    vals = {argv[i + 1] for i, a in enumerate(argv[:-1]) if a in ("--project", "--out", "--timeout", "--patches")}
+    name = next((a for a in argv if not a.startswith("--") and a not in vals), "")
     pre = next((p for p in ps if p.get("name") == name), None)
     if not pre:
         emit({"ok": False, "error": f"preset {name!r} not found", "presets": [p.get("name") for p in ps]}, 1)
@@ -81,9 +83,12 @@ def main(argv):
     out_abs.parent.mkdir(parents=True, exist_ok=True)
     timeout = int(argv[argv.index("--timeout") + 1]) if "--timeout" in argv else 1800
     t0 = time.time()
-    r = run([mode, name, str(out_abs)], project=root, timeout=timeout, exe=exe)
+    extra = ["--patches", argv[argv.index("--patches") + 1]] if "--patches" in argv else []
+    r = run([mode, name, str(out_abs), *extra], project=root, timeout=timeout, exe=exe)
     msgs = [m for m in parse_messages(r["out"] + "\n" + r["err"], keep_engine=True) if "error" in m["type"]]
-    ok = r["rc"] == 0 and out_abs.exists() and out_abs.stat().st_size > 0
+    # a file left by an earlier export must not count as success (folders like .app keep their mtime)
+    fresh = out_abs.is_dir() or (out_abs.is_file() and out_abs.stat().st_mtime >= t0 - 2 and out_abs.stat().st_size > 0)
+    ok = r["rc"] == 0 and fresh
     res = {"ok": ok, "preset": name, "platform": pre.get("platform"), "mode": mode[2:], "out": str(out_abs),
            "bytes": out_abs.stat().st_size if out_abs.exists() else 0, "errors": msgs[:30], "seconds": round(time.time() - t0, 1)}
     if not ok and not tinfo["installed"] and mode != "--export-pack":

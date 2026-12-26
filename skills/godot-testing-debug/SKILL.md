@@ -5,7 +5,7 @@ license: MIT
 compatibility: Godot 4.8+. GdUnit4 6.2.x, gdUnit4Net (gdUnit4.api 5.1, test.adapter 3.1). Python 3.9+.
 metadata:
   author: godot-agent-skills
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # Testing and debugging (4.8)
@@ -41,6 +41,6 @@ Pure logic (damage, inventory, save migration) as fast unit tests. Scenes throug
 - C#: attach an IDE debugger to the game process (Rider and VS Code C# Dev Kit can launch Godot with `--path`). Exceptions are logged, not fatal, so watch the Output panel.
 
 ## Reading errors fast
-`res://file.gd:LINE` points at the line. "null instance" means a bad node path or something used before `_ready`. "previously freed" means an await or callback outlived its node. A "Parse Error" or "Compile Error" stops the script from loading, so everything using it fails, and you fix the first error first. "Condition "!is_inside_tree()" is true" means a tree API was called on a node that isn't in the tree yet. Engine C++ file references (`scene/main/node.cpp:123`) still mean *your* call was wrong, so read the stack.
+`res://file.gd:LINE` points at the line. "null instance" means a bad node path or something used before `_ready`. "previously freed" means an await or callback outlived its node. A "Parse Error" or "Compile Error" stops the script from loading, so everything using it fails, and you fix the first error first. "Condition "!is_inside_tree()" is true" means a tree API was called on a node that isn't in the tree yet. Engine C++ file references (`scene/main/node.cpp:123`) still mean *your* call was wrong: `run_godot.py` reports the script line behind them, in the editor read the stack.
 
 GdUnit suites (unit, mocks, signals, scene runner), C# tests, in-game Logger (compiled by the tests): [references/patterns.md](references/patterns.md)
